@@ -1442,7 +1442,7 @@ const COLORS=['#16A34A','#0A0A0A','#14532D','#3F3F46','#15803D','#27272A','#1665
 const CATEGORIES=['Ordinateurs','Moniteurs','Imprimantes','Serveurs','Composants','Câblage','Téléphones','Divers'];
 const MONTHS_FR=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 const DAYS_FR=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
-const now=new Date();calYear=now.getFullYear();calMonth=now.getMonth();
+let now=new Date();calYear=now.getFullYear();calMonth=now.getMonth();
 document.getElementById('today-date').textContent=now.toLocaleDateString('fr-CA',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 
 const TITLES={accueil:'Accueil',calendrier:'Calendrier',prospection:'Prospection',relance:'Relance',ventes:'Ventes eBay',clients:'Clients',historique:'Historique',certificats:'Certificats'};
@@ -1564,8 +1564,9 @@ const __apiErrors=new Map();
 function reportApiError(src,msg){console.warn('['+src+']',msg);if(__apiErrors.get(src)===msg)return;__apiErrors.set(src,msg);showToast(src+' indisponible — '+msg,'error')}
 // Résumé lisible de la description Google : retire les lignes « ==== », le titre RAMASSAGE et les champs vides
 function pickupSummary(desc){if(!desc)return '';const out=[];String(desc).split(/\r?\n/).forEach(l=>{l=l.replace(/<[^>]+>/g,'').trim();if(!l||/^[=\-_*]{3,}$/.test(l)||/^(ramassage|pickup)$/i.test(l))return;const m=l.match(/^([^:]{1,40}?)\s*:\s*(.*)$/);if(m){const k=m[1].trim(),v=m[2].trim();if(!v||(/items/i.test(k)&&/^0+$/.test(v)))return;out.push(k+' : '+v)}else out.push(l)});return out.join(' · ')}
-async function fetchCalendarPickups(){try{const r=await fetch('/api/calendar/events?from='+iso(new Date(new Date().getFullYear(),new Date().getMonth()-1,1))+'&to='+iso(new Date(new Date().getFullYear(),new Date().getMonth()+3,0)));const body=await r.json().catch(()=>({error:'HTTP '+r.status}));if(!r.ok||body.error){reportApiError('Google Calendar',body.error||('HTTP '+r.status));return}__apiErrors.delete('Google Calendar');const{events}=body;
-const mapped=events.map(e=>{const dt=new Date(e.start);const dateStr=iso(dt);const timeStr=e.allDay?'09:00':`${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;const statusMap={confirmed:'confirmed',tentative:'pending',cancelled:'completed'};const rawName=e.title.replace(/^(Ramassage|Pickup)\s*[:—-]?\s*/i,'').trim()||e.title;const canonical=canonicalClientName(rawName);const cid=clientSlug(rawName);return{id:e.id,clientId:cid,clientName:canonical,date:dateStr,time:timeStr,items:pickupSummary(e.description)||(e.location?'📍 '+e.location:'Via Google Calendar'),status:statusMap[e.status]||'pending',notes:(e.location?'📍 '+e.location+'\n':'')+(e.description||'')}});
+async function fetchCalendarPickups(){try{now=new Date();const r=await fetch('/api/calendar/events?from='+iso(new Date(now.getFullYear(),now.getMonth()-8,1))+'&to='+iso(new Date(now.getFullYear(),now.getMonth()+5,0)));const body=await r.json().catch(()=>({error:'HTTP '+r.status}));if(!r.ok||body.error){reportApiError('Google Calendar',body.error||('HTTP '+r.status));return}__apiErrors.delete('Google Calendar');const{events}=body;
+const byName={};if(CLIENT_STORE)for(const id in CLIENT_STORE.clients){const n=CLIENT_STORE.clients[id]&&CLIENT_STORE.clients[id].name;if(n&&!CLIENT_STORE.deleted[id])byName[canonicalClientName(n).toLowerCase()]=id}
+const mapped=events.map(e=>{const dt=new Date(e.start);const dateStr=e.allDay?String(e.start).slice(0,10):iso(dt);const timeStr=e.allDay?'09:00':`${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;const statusMap={confirmed:'confirmed',tentative:'pending',cancelled:'completed'};const rawName=e.title.replace(/^(Ramassage|Pickup)\s*[:—-]?\s*/i,'').trim()||e.title;const canonical=canonicalClientName(rawName);const cid=byName[canonical.toLowerCase()]||clientSlug(rawName);return{id:e.id,clientId:cid,clientName:canonical,date:dateStr,time:timeStr,items:pickupSummary(e.description)||(e.location?'📍 '+e.location:'Via Google Calendar'),status:statusMap[e.status]||'pending',notes:(e.location?'📍 '+e.location+'\n':'')+(e.description||'')}});
 // Détection de nouveaux ramassages (ne joue pas au premier chargement)
 const currentIds=new Set(mapped.map(m=>m.id));
 {const created=new Map(events.map(e=>[e.id,Date.parse(e.created||'')||0]));
@@ -1585,7 +1586,7 @@ const seen=new Set(allClients.map(c=>c.id));const firstAddrByClient={};for(const
 for(const c of allClients){if(!c.address&&firstAddrByClient[c.id])c.address=firstAddrByClient[c.id]}
 applyClientStore();
 const uniqueClients=new Set(mapped.map(m=>m.clientId));console.log('[Calendar] '+mapped.length+' ramassages, '+uniqueClients.size+' clients uniques');}catch(e){console.warn('[Calendar] fetch failed:',e)}}
-async function initDB(){if(typeof window.claude==='undefined'||!window.claude.use){seedDemoData();await loadClientStore();loadCerts();loadTemplates();loadProspects();loadOutreach();await fetchCalendarPickups();renderAll();setInterval(async()=>{await fetchCalendarPickups();renderAll()},30*1000);window.__refreshDashboard=async()=>{await fetchCalendarPickups();renderAll()};return}try{db=await window.claude.use('db')}catch(e){db=null}if(!db){seedDemoData();await loadClientStore();loadCerts();loadTemplates();loadProspects();loadOutreach();await fetchCalendarPickups();renderAll();setInterval(async()=>{await fetchCalendarPickups();renderAll()},30*1000);window.__refreshDashboard=async()=>{await fetchCalendarPickups();renderAll()};return}
+async function initDB(){if(typeof window.claude==='undefined'||!window.claude.use){seedDemoData();await loadClientStore();await loadPickupStatus();loadCerts();loadTemplates();loadProspects();loadOutreach();await fetchCalendarPickups();renderAll();setInterval(async()=>{await fetchCalendarPickups();renderAll()},30*1000);window.__refreshDashboard=async()=>{await fetchCalendarPickups();renderAll()};return}try{db=await window.claude.use('db')}catch(e){db=null}if(!db){seedDemoData();await loadClientStore();await loadPickupStatus();loadCerts();loadTemplates();loadProspects();loadOutreach();await fetchCalendarPickups();renderAll();setInterval(async()=>{await fetchCalendarPickups();renderAll()},30*1000);window.__refreshDashboard=async()=>{await fetchCalendarPickups();renderAll()};return}
 db.collection('pickups').onSnapshot(s=>{allPickups=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));renderLanding();renderCalendar();renderUpcoming();renderHistory();updateStats()},()=>{});
 db.collection('clients').onSnapshot(s=>{allClients=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));renderClients();updateStats()},()=>{});
 db.collection('prospects').onSnapshot(s=>{allProspects=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));renderProspects();updateStats()},()=>{});
@@ -1625,15 +1626,21 @@ const vw=document.getElementById('ebay-views');if(vw)vw.textContent=((d.traffic&
 // ── Feedback breakdown (unique counts, pas juste 30j) ──
 if(fb.uniquePositive!=null){EBAY_FEEDBACK.positive=fb.uniquePositive;EBAY_FEEDBACK.neutral=fb.uniqueNeutral||0;EBAY_FEEDBACK.negative=fb.uniqueNegative||0;EBAY_FEEDBACK.total=fb.score||0;EBAY_FEEDBACK.pct=fb.positivePercent||0;}
 // ── Trafic (vues 90j) ──
-if(d.traffic){EBAY_TRAFFIC.pageViews=d.traffic.views||0;EBAY_TRAFFIC.impressions=d.traffic.impressions||EBAY_TRAFFIC.impressions;}
+if(d.traffic){EBAY_TRAFFIC.pageViews=d.traffic.views??null;EBAY_TRAFFIC.impressions=d.traffic.impressions??null;EBAY_TRAFFIC.conversionRate=(d.traffic.views>0&&d.ordersCount90d!=null)?d.ordersCount90d/d.traffic.views*100:null}
+// Ventes réelles par jour → graphiques et statistiques
+if(Array.isArray(d.daily)&&d.daily.length){ebayDaily=d.daily.map(x=>[String(x[0]),Number(x[1])||0]);allSales=ebayDaily.filter(x=>x[1]>0).map(([ds,v])=>({id:'d'+ds,name:'Ventes eBay du jour',category:'eBay',price:v,date:ds,source:'eBay.ca',status:'sold'}))}
+EBAY_STATS.orders30=d.ordersCount30d||0;
 // Mise à jour des sections qui dépendent de EBAY_STATS
 if(typeof renderAll==='function')renderAll();
 console.log('[eBay] '+d.ordersCount30d+' commandes 30j · '+d.salesToday+' $ aujourd’hui · vendeur '+d.user?.username)}catch(e){console.warn('[eBay] fetch failed',e)}}
 fetchEbayData();setInterval(fetchEbayData,60*1000);
-const EBAY_ADS={clicks:148,clicksPct:1000,sales:1153.01,salesPct:20.15,roas:11.65,roasPct:-96.07};
-const EBAY_TRAFFIC={impressions:1374059,impressionsPct:-18.1,pageViews:18582,pageViewsPct:-20.8,conversionRate:1.8};
-const EBAY_FEEDBACK={positive:229,neutral:0,negative:0,total:0,pct:0};
-const ebayDaily=[[5,807.91],[6,297.68],[7,724.32],[8,803.22],[9,5988.47],[10,1533.93],[11,1190.13],[12,1459.40],[13,1140.01],[14,2204.37],[15,1285.14],[16,1129.02],[17,1626.54],[18,1529.59],[19,982.94],[20,751.27],[21,896.44],[22,858.58],[23,5559.07],[24,269.02],[25,2581.13],[26,363.13],[27,1390.07],[28,2878.72],[29,354.19],[30,1357.54],[1,2869.84],[2,4320.40],[3,1625.17],[4,3065.06],[5,1406.12]];
+// Publicité eBay : aucune source branchée, affichée « — » (jamais de chiffres d'exemple)
+const EBAY_ADS=null;
+const EBAY_TRAFFIC={impressions:null,pageViews:null,conversionRate:null};
+const EBAY_FEEDBACK={positive:0,neutral:0,negative:0,total:0,pct:0};
+// Ventes par jour des 30 derniers jours : [date, montant] (remplies par fetchEbayData ; zéro en attendant)
+let ebayDaily=Array.from({length:30},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(29-i));return[iso(d),0]});
+const __oldEbayDaily=[[5,807.91],[6,297.68],[7,724.32],[8,803.22],[9,5988.47],[10,1533.93],[11,1190.13],[12,1459.40],[13,1140.01],[14,2204.37],[15,1285.14],[16,1129.02],[17,1626.54],[18,1529.59],[19,982.94],[20,751.27],[21,896.44],[22,858.58],[23,5559.07],[24,269.02],[25,2581.13],[26,363.13],[27,1390.07],[28,2878.72],[29,354.19],[30,1357.54],[1,2869.84],[2,4320.40],[3,1625.17],[4,3065.06],[5,1406.12]];
 function computeSalesStats(){return EBAY_STATS}
 function fmtCAD(n){return n.toLocaleString('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'}
 function seedDemoData(){const y=now.getFullYear(),m=now.getMonth();
@@ -1662,7 +1669,7 @@ allClients=[];allPickups=[];allProspects=[];
 const si=[{name:'Dell OptiPlex 7080',category:'Ordinateurs',price:385},{name:'HP EliteDesk 800 G6',category:'Ordinateurs',price:420},{name:'Lenovo ThinkPad T480',category:'Ordinateurs',price:345},{name:'Dell Latitude 5520',category:'Ordinateurs',price:295},{name:'HP ProBook 450 G8',category:'Ordinateurs',price:265},{name:'Moniteur Dell U2422H 24"',category:'Moniteurs',price:195},{name:'LG 27UK850 4K',category:'Moniteurs',price:275},{name:'Moniteur ViewSonic 22"',category:'Moniteurs',price:125},{name:'HP LaserJet Pro M404',category:'Imprimantes',price:165},{name:'Brother MFC-L8900CDW',category:'Imprimantes',price:310},{name:'Dell PowerEdge R740',category:'Serveurs',price:1250},{name:'HP ProLiant DL380 G10',category:'Serveurs',price:890},{name:'Switch Cisco SG350',category:'Composants',price:230},{name:'RAM DDR4 32GB Kit',category:'Composants',price:78},{name:'SSD Samsung 970 EVO 1TB',category:'Composants',price:95},{name:'Carte mère Supermicro X11',category:'Composants',price:89},{name:'iPhone 12 Pro',category:'Téléphones',price:485},{name:'Samsung Galaxy S21',category:'Téléphones',price:320},{name:'Lot 50 câbles Cat6',category:'Câblage',price:45}];
 allSales=[];let sid=1;
 const todayDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-ebayDaily.forEach(([day,total],idx)=>{const dd=new Date(todayDate);dd.setDate(dd.getDate()-(ebayDaily.length-1-idx));const ds=iso(dd);let rem=total;const n=Math.max(1,Math.min(8,Math.round(total/350)));for(let i=0;i<n;i++){const it=si[Math.floor(Math.random()*si.length)],isLast=i===n-1,pr=isLast?Math.round(rem*100)/100:Math.round((Math.random()*.3+.1)*total*100)/100;rem-=pr;allSales.push({id:'s'+(sid++),name:it.name,category:it.category,price:Math.max(15,pr),date:ds,source:'eBay.ca',status:'sold'})}})
+[].forEach(([day,total],idx)=>{const dd=new Date(todayDate);dd.setDate(dd.getDate()-(ebayDaily.length-1-idx));const ds=iso(dd);let rem=total;const n=Math.max(1,Math.min(8,Math.round(total/350)));for(let i=0;i<n;i++){const it=si[Math.floor(Math.random()*si.length)],isLast=i===n-1,pr=isLast?Math.round(rem*100)/100:Math.round((Math.random()*.3+.1)*total*100)/100;rem-=pr;allSales.push({id:'s'+(sid++),name:it.name,category:it.category,price:Math.max(15,pr),date:ds,source:'eBay.ca',status:'sold'})}})
 renderAll()}
 
 async function seedDBData(){seedDemoData();for(const c of allClients){const{id,...d}=c;await db.collection('clients').doc(id).set(d)}for(const p of allPickups){const{id,...d}=p;await db.collection('pickups').doc(id).set(d)}for(const p of allProspects){const{id,...d}=p;await db.collection('prospects').doc(id).set(d)}for(const s of allSales){const{id,...d}=s;await db.collection('sales').doc(id).set(d)}}
@@ -2101,7 +2108,7 @@ let PR_SERVER=false;
 async function loadProspects(){try{const r=await fetch('/api/prospects',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
   if(Array.isArray(d.prospects)){allProspects=d.prospects;PR_SERVER=true;renderProspects();updateStats();renderLanding()}}catch(e){PR_SERVER=false}}
 async function prospectApi(body){const r=await fetch('/api/prospects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||('Erreur '+r.status));return d}
-async function markProspectContacted(id){const p=allProspects.find(x=>x.id===id);if(!p)return;p.lastContact=iso(now);if(p.status==='new')p.status='contacted';if(PR_SERVER){try{await prospectApi({action:'save',id,prospect:{status:p.status,lastContact:p.lastContact}})}catch(e){showToast('Non enregistré : '+e.message,'error')}}else if(db)await db.doc('prospects/'+id).update({status:p.status,lastContact:p.lastContact});renderProspects();updateStats();showToast('Contact noté : '+p.name,'success')}
+async function markProspectContacted(id){const p=allProspects.find(x=>x.id===id);if(!p)return;const prev={lastContact:p.lastContact,status:p.status};p.lastContact=iso(now);if(p.status==='new')p.status='contacted';if(PR_SERVER){try{await prospectApi({action:'save',id,prospect:{status:p.status,lastContact:p.lastContact}})}catch(e){Object.assign(p,prev);renderProspects();showToast('Non enregistré : '+e.message,'error');return}}else if(db)await db.doc('prospects/'+id).update({status:p.status,lastContact:p.lastContact});renderProspects();updateStats();showToast('Contact noté : '+p.name,'success')}
 function scheduleFollowup(id){const p=allProspects.find(x=>x.id===id);if(!p)return;openModal('followup',p)}
 
 function renderSales(){const co=new Date(now);co.setDate(co.getDate()-salesPeriod);const cs=iso(co),f=allSales.filter(s=>s.date>=cs).sort((a,b)=>b.date.localeCompare(a.date)),tb=document.getElementById('sales-tbody');
@@ -2122,12 +2129,11 @@ const paDisputes=document.getElementById('pa-disputes-v');if(paDisputes)paDisput
 const paRet=document.getElementById('pa-returns-v');if(paRet)paRet.textContent=EBAY_ACTIONS.returns+(EBAY_ACTIONS.returns===1?' en cours':' en cours');
 const paRetBadge=document.getElementById('pa-returns-badge');if(paRetBadge)paRetBadge.style.display=EBAY_ACTIONS.returns>0?'':'none';document.getElementById('pa-returns')?.classList.toggle('is-hot',EBAY_ACTIONS.returns>0);
 const fmtPct=p=>p<0?`<small style="color:var(--ink)">↓ ${Math.abs(p).toFixed(1)} %</small>`:`<small style="color:var(--g-text)">↑ ${Math.abs(p).toFixed(1)} %</small>`;
-const adsC=document.getElementById('ads-clicks');if(adsC)adsC.innerHTML=EBAY_ADS.clicks.toLocaleString('fr-CA')+' '+fmtPct(EBAY_ADS.clicksPct);
-const adsS=document.getElementById('ads-sales');if(adsS)adsS.innerHTML=fmtCAD(EBAY_ADS.sales)+' '+fmtPct(EBAY_ADS.salesPct);
-const adsR=document.getElementById('ads-roas');if(adsR)adsR.innerHTML=EBAY_ADS.roas.toFixed(2)+' '+fmtPct(EBAY_ADS.roasPct);
-const trI=document.getElementById('traffic-impressions');if(trI)trI.innerHTML=esc(EBAY_TRAFFIC.impressions.toLocaleString('fr-CA'))+' '+fmtPct(EBAY_TRAFFIC.impressionsPct);
-const trV=document.getElementById('traffic-views');if(trV)trV.innerHTML=esc(EBAY_TRAFFIC.pageViews.toLocaleString('fr-CA'))+' '+fmtPct(EBAY_TRAFFIC.pageViewsPct);
-const trC=document.getElementById('traffic-conversion');if(trC)trC.textContent=EBAY_TRAFFIC.conversionRate.toFixed(1)+'%';
+for(const id of ['ads-clicks','ads-sales','ads-roas']){const el=document.getElementById(id);if(el)el.textContent='—'}
+const nb=v=>v==null?'—':Number(v).toLocaleString('fr-CA');
+const trI=document.getElementById('traffic-impressions');if(trI)trI.textContent=nb(EBAY_TRAFFIC.impressions);
+const trV=document.getElementById('traffic-views');if(trV)trV.textContent=nb(EBAY_TRAFFIC.pageViews);
+const trC=document.getElementById('traffic-conversion');if(trC)trC.textContent=EBAY_TRAFFIC.conversionRate==null?'—':EBAY_TRAFFIC.conversionRate.toFixed(1)+'%';
 const fbT=document.getElementById('fb-total');if(fbT)fbT.innerHTML=esc((EBAY_FEEDBACK.total||0).toLocaleString('fr-CA'))+(EBAY_FEEDBACK.pct?' <small style="color:var(--text3)">('+esc(EBAY_FEEDBACK.pct)+'% ✓)</small>':'');
 const fbTb=document.getElementById('fb-total-badge');if(fbTb)fbTb.textContent='au total';
 const fbP=document.getElementById('fb-positive');if(fbP)fbP.textContent=(EBAY_FEEDBACK.positive||0).toLocaleString('fr-CA');
@@ -2139,7 +2145,7 @@ if(dayVals.length){const avg=Math.round(sold.reduce((a,s)=>a+s.price,0)/Math.max
 const e1=document.getElementById('cs-avg');if(e1)e1.textContent=avg.toLocaleString('fr-CA')+' $';
 const e2=document.getElementById('cs-best');if(e2)e2.innerHTML=Math.round(best[1]).toLocaleString('fr-CA')+' $ <small>'+bdt.getDate()+' '+mfr[bdt.getMonth()]+'</small>';
 const e3=document.getElementById('cs-worst');if(e3)e3.innerHTML=Math.round(worst[1]).toLocaleString('fr-CA')+' $ <small>'+wdt.getDate()+' '+mfr[wdt.getMonth()]+'</small>';
-const e4=document.getElementById('cs-orders');if(e4)e4.textContent='~'+Math.round(sc/Math.max(dayVals.length,1))}}
+const e4=document.getElementById('cs-orders');if(e4)e4.textContent=EBAY_STATS.orders30?'~'+(EBAY_STATS.orders30/30).toLocaleString('fr-CA',{maximumFractionDigits:1}):'—'}}
 
 document.querySelectorAll('[data-sp]').forEach(c=>{c.addEventListener('click',()=>{document.querySelectorAll('[data-sp]').forEach(x=>x.classList.remove('active'));c.classList.add('active');salesPeriod=parseInt(c.dataset.sp);renderSales();drawCharts()})});
 
@@ -2434,12 +2440,18 @@ if(db)db.collection('clients').doc(cid).set({name:nc.name,phone:'',email:'',addr
 return cl}
 
 /* Statut d'un ramassage : enregistré dans la base si disponible, sinon mémorisé sur cet appareil (les événements Google Calendar sont relus toutes les 30 s) */
-let __stOv={};try{__stOv=JSON.parse(localStorage.getItem('ilr_status_ov')||'{}')||{}}catch(e){__stOv={}}
+let __stOv={};
+// Statuts gardés sur le serveur (storage/pickup_status.json) ; les anciens statuts de cet appareil y sont copiés une fois
+async function loadPickupStatus(){try{const r=await fetch('/api/pickup-status',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();__stOv=d.statuses&&!Array.isArray(d.statuses)?d.statuses:{};
+  let old={};try{old=JSON.parse(localStorage.getItem('ilr_status_ov')||'{}')||{}}catch(e){}
+  for(const id in old){if(!__stOv[id]&&['confirmed','pending','completed'].includes(old[id])){try{await pickupStatusApi(id,old[id]);__stOv[id]=old[id]}catch(e){}}}
+  try{localStorage.removeItem('ilr_status_ov')}catch(e){}}catch(e){console.warn('[Statuts] chargement impossible',e)}}
+async function pickupStatusApi(id,status){const r=await fetch('/api/pickup-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||('Erreur '+r.status))}
 function applyStatusOverrides(){allPickups.forEach(p=>{if(__stOv[p.id])p.status=__stOv[p.id]})}
-async function setPickupStatus(id,st){const p=allPickups.find(x=>x.id===id);if(!p)return;p.status=st;
-if(db){try{await db.doc('pickups/'+id).update({status:st})}catch(e){console.warn(e)}}
-else{__stOv[id]=st;try{localStorage.setItem('ilr_status_ov',JSON.stringify(__stOv))}catch(e){}}
-closeModal();renderAll();showToast((st==='completed'?'Ramassage marqué complété : ':'Ramassage confirmé : ')+p.clientName+(db?'':' (sur cet appareil)'),'success')}
+async function setPickupStatus(id,st){const p=allPickups.find(x=>x.id===id);if(!p)return;
+try{await pickupStatusApi(id,st)}catch(e){showToast('Statut non enregistré : '+e.message,'error');return}
+__stOv[id]=st;p.status=st;
+closeModal();renderAll();showToast((st==='completed'?'Ramassage marqué complété : ':'Ramassage confirmé : ')+p.clientName,'success')}
 
 function openPickupDetail(pickupId){const p=allPickups.find(x=>x.id===pickupId);if(!p)return;
 const cl=ensureClientExists(p);
@@ -2487,16 +2499,18 @@ ov.classList.add('open');setTimeout(()=>(sel.value==='new'?document.getElementBy
 function closeModal(){document.getElementById('modal-overlay').classList.remove('open')}
 
 async function savePickup(){const cs=document.getElementById('f-client');let cid=cs.value,cn='';
-if(cid==='new'){const nf=document.getElementById('f-new-name');const nn=nf.value.trim();if(!nn){nf.classList.add('fg-err');nf.focus();showToast('Indiquez le nom du client','error');return}cid='c'+Date.now();cn=nn;const nc={name:nn,phone:document.getElementById('f-new-phone').value.trim(),email:document.getElementById('f-new-email').value.trim(),address:document.getElementById('f-new-address').value.trim(),created:iso(now),type:'résidentiel'};allClients.push({id:cid,...nc});if(db)await db.collection('clients').doc(cid).set(nc)}else{const c=allClients.find(x=>x.id===cid);cn=c?c.name:''}
+if(cid==='new'){const nf=document.getElementById('f-new-name');const nn=nf.value.trim();if(!nn){nf.classList.add('fg-err');nf.focus();showToast('Indiquez le nom du client','error');return}cid=clientSlug(nn).slice(0,100);cn=nn;const nc={name:nn,phone:document.getElementById('f-new-phone').value.trim(),email:document.getElementById('f-new-email').value.trim(),address:document.getElementById('f-new-address').value.trim(),created:iso(now),type:'résidentiel'};
+try{const d=await clientApi({action:'save',id:cid,client:{name:nc.name,type:nc.type,phone:nc.phone,email:nc.email,address:nc.address,notes:''}});if(CLIENT_STORE)CLIENT_STORE.clients[d.id]=d.client}catch(e){showToast('Fiche client non enregistrée : '+e.message,'error');return}
+if(!allClients.some(c=>c.id===cid))allClients.push({id:cid,...nc})}else{const c=allClients.find(x=>x.id===cid);cn=c?c.name:''}
 const dt=document.getElementById('f-date');if(!dt.value){dt.classList.add('fg-err');dt.focus();showToast('Choisissez une date','error');return}
 const cl=allClients.find(x=>x.id===cid);
 const pk={clientId:cid,clientName:cn,date:dt.value,time:document.getElementById('f-time').value,items:document.getElementById('f-items').value.trim()||'Items non spécifiés',status:'pending',notes:document.getElementById('f-notes').value.trim()};
 const btn=document.getElementById('save-pickup-btn');if(btn){btn.disabled=true;btn.textContent='Enregistrement…'}
 // Pousse l'événement dans Google Calendar
-try{const[h,m]=pk.time.split(':').map(Number);const start=new Date(pk.date+'T00:00:00');start.setHours(h||9,m||0,0,0);const end=new Date(start.getTime()+60*60*1000);const r=await fetch('/api/calendar/events',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({summary:'RAMASSAGE - '+cn,description:pk.items+(pk.notes?'\n\nNotes : '+pk.notes:''),location:(cl&&cl.address)||'',start:start.toISOString(),end:end.toISOString()})});if(r.ok){showToast('Ramassage ajouté à Google Calendar : '+cn,'success');await fetchCalendarPickups()}else{showToast('Google Calendar indisponible : ramassage enregistré sur cet appareil','error');allPickups.push({id:'p'+Date.now(),...pk})}}catch(e){console.warn(e);showToast('Google Calendar indisponible : ramassage enregistré sur cet appareil','error');allPickups.push({id:'p'+Date.now(),...pk})}
+try{const[h,m]=pk.time.split(':').map(Number);const start=new Date(pk.date+'T00:00:00');start.setHours(h||9,m||0,0,0);const end=new Date(start.getTime()+60*60*1000);const r=await fetch('/api/calendar/events',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({summary:'RAMASSAGE - '+cn,description:pk.items+(pk.notes?'\n\nNotes : '+pk.notes:''),location:(cl&&cl.address)||'',start:start.toISOString(),end:end.toISOString()})});if(r.ok){showToast('Ramassage ajouté à Google Calendar : '+cn,'success');await fetchCalendarPickups()}else{const d=await r.json().catch(()=>({}));showToast('Ramassage NON enregistré : Google Calendar a refusé ('+(d.error||'HTTP '+r.status)+'). Réessaie.','error');if(btn){btn.disabled=false;btn.textContent='Enregistrer'}return}}catch(e){console.warn(e);showToast('Ramassage NON enregistré : connexion impossible. Réessaie.','error');if(btn){btn.disabled=false;btn.textContent='Enregistrer'}return}
 closeModal();renderAll()}
 
-async function saveFollowup(id){const p=allProspects.find(x=>x.id===id);if(!p)return;p.nextFollowup=document.getElementById('f-followup-date').value;p.notes=document.getElementById('f-followup-notes').value.trim();p.status='followup';if(PR_SERVER){try{await prospectApi({action:'save',id,prospect:{nextFollowup:p.nextFollowup,notes:p.notes,status:'followup'}})}catch(e){showToast('Non enregistré : '+e.message,'error');return}}else if(db)await db.doc('prospects/'+id).update({nextFollowup:p.nextFollowup,notes:p.notes,status:'followup'});closeModal();renderProspects();updateStats();renderLanding();showToast('Suivi planifié : '+p.name,'success')}
+async function saveFollowup(id){const p=allProspects.find(x=>x.id===id);if(!p)return;const prev={nextFollowup:p.nextFollowup,notes:p.notes,status:p.status};p.nextFollowup=document.getElementById('f-followup-date').value;p.notes=document.getElementById('f-followup-notes').value.trim();p.status='followup';if(PR_SERVER){try{await prospectApi({action:'save',id,prospect:{nextFollowup:p.nextFollowup,notes:p.notes,status:'followup'}})}catch(e){Object.assign(p,prev);showToast('Non enregistré : '+e.message,'error');return}}else if(db)await db.doc('prospects/'+id).update({nextFollowup:p.nextFollowup,notes:p.notes,status:'followup'});closeModal();renderProspects();updateStats();renderLanding();showToast('Suivi planifié : '+p.name,'success')}
 
 
 /* ═══ RELANCE — Email Prospection ═══ */
@@ -2787,8 +2801,9 @@ async function sendEmail(){
     finally{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.lbl||'Envoyer'}}
     renderRelance();return
   }
-  if(typeof window.claude==='undefined'||!window.claude.use){
-    // Envoi automatique indisponible hors de l'environnement Claude : on ouvre le brouillon dans la messagerie de l'utilisateur
+  // Le serveur n'a pas répondu au chargement : on n'envoie rien plutôt que de passer par un autre canal
+  showToast('Envoi impossible : le serveur de courriel ne répond pas. Recharge la page et réessaie.','error');return;
+  if(false){
     record.status='mailto';
     window.location.href='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
   }else try{
@@ -2877,7 +2892,7 @@ function prefillEmail(o){o=o||{};goTab('relance');
 function clearComposer(){['rl-subject','rl-body','rl-custom-email','rl-recipient','rl-recip-name','rl-recip-company'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});selectedTemplate=null;renderTemplateChips();renderTemplateGrid()}
 
 /* ═══ EXPORT CSV (séparateur « ; » pour Excel en français) ═══ */
-function downloadCSV(name,header,rows){const q=v=>{const s=String(v??'');return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function downloadCSV(name,header,rows){const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const csv='﻿'+[header,...rows].map(r=>r.map(q).join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name+'-'+iso(new Date())+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
   showToast(`Export prêt : ${rows.length} ligne${rows.length>1?'s':''}`,'success')}

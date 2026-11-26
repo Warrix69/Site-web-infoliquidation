@@ -22,9 +22,7 @@ function clients_store_file(): string
 function clients_store_read(): array
 {
     $empty = ['clients' => [], 'deleted' => []];
-    $file = clients_store_file();
-    if (!is_file($file)) return $empty;
-    $data = json_decode((string) @file_get_contents($file), true);
+    $data = json_store_read(clients_store_file());
     if (!is_array($data)) return $empty;
     return [
         'clients' => is_array($data['clients'] ?? null) ? $data['clients'] : [],
@@ -38,32 +36,14 @@ function clients_store_read(): array
  */
 function clients_store_update(callable $fn): bool
 {
-    $file = clients_store_file();
-    $dir = dirname($file);
-    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) return false;
-    $fh = @fopen($file, 'c+');
-    if ($fh === false) return false;
-    try {
-        flock($fh, LOCK_EX);
-        $raw = stream_get_contents($fh);
-        $data = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+    [$ok] = json_store_update(clients_store_file(), function (array $data) use ($fn) {
         $store = [
             'clients' => is_array($data['clients'] ?? null) ? $data['clients'] : [],
             'deleted' => is_array($data['deleted'] ?? null) ? $data['deleted'] : [],
         ];
-        $store = $fn($store);
-        $json = json_encode($store, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($json === false) return false;
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, $json);
-        fflush($fh);
-        @chmod($file, 0600);
-        return true;
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+        return [$fn($store), null];
+    });
+    return $ok;
 }
 
 /** Texte nettoyé : sans caractères de contrôle, coupé à $max caractères. */

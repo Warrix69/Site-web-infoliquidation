@@ -34,27 +34,8 @@ function templates_normalize($d): array
 /** Lecture-modification-écriture sous verrou exclusif. */
 function templates_update(callable $fn): bool
 {
-    $file = templates_file();
-    $dir = dirname($file);
-    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) return false;
-    $fh = @fopen($file, 'c+');
-    if ($fh === false) return false;
-    try {
-        flock($fh, LOCK_EX);
-        $raw = stream_get_contents($fh);
-        $store = $fn(templates_normalize(is_string($raw) && $raw !== '' ? json_decode($raw, true) : null));
-        $json = json_encode($store, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($json === false) return false;
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, $json);
-        fflush($fh);
-        @chmod($file, 0600);
-        return true;
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+    [$ok] = json_store_update(templates_file(), fn (array $d) => [$fn(templates_normalize($d)), null]);
+    return $ok;
 }
 
 /** Texte nettoyé : sans caractères de contrôle (sauf retours de ligne si $multiline), coupé à $max. */
@@ -68,8 +49,7 @@ function templates_clean($v, int $max, bool $multiline = false): string
 
 $method = request_method();
 if ($method === 'GET') {
-    $file = templates_file();
-    json_response(templates_normalize(is_file($file) ? json_decode((string) @file_get_contents($file), true) : null));
+    json_response(templates_normalize(json_store_read(templates_file())));
 }
 if ($method !== 'POST') {
     header('Allow: GET, POST');

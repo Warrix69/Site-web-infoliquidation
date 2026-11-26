@@ -25,36 +25,17 @@ function prospects_file(): string
 
 function prospects_read(): array
 {
-    $file = prospects_file();
-    $d = is_file($file) ? json_decode((string) @file_get_contents($file), true) : null;
+    $d = json_store_read(prospects_file());
     return is_array($d['prospects'] ?? null) ? $d['prospects'] : [];
 }
 
 /** Lecture-modification-écriture sous verrou ; $fn reçoit et retourne [prospects, résultat]. */
 function prospects_update(callable $fn): array
 {
-    $file = prospects_file();
-    $dir = dirname($file);
-    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) return [false, null];
-    $fh = @fopen($file, 'c+');
-    if ($fh === false) return [false, null];
-    try {
-        flock($fh, LOCK_EX);
-        $raw = stream_get_contents($fh);
-        $d = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+    return json_store_update(prospects_file(), function (array $d) use ($fn) {
         [$list, $result] = $fn(is_array($d['prospects'] ?? null) ? $d['prospects'] : []);
-        $json = json_encode(['prospects' => $list], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($json === false) return [false, null];
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, $json);
-        fflush($fh);
-        @chmod($file, 0600);
-        return [true, $result];
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+        return [['prospects' => $list], $result];
+    });
 }
 
 function prospects_clean($v, int $max, bool $multiline = false): string

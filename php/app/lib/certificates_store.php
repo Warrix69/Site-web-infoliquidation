@@ -29,9 +29,7 @@ function certificates_normalize($data): array
 
 function certificates_read(): array
 {
-    $file = certificates_file();
-    if (!is_file($file)) return certificates_normalize(null);
-    return certificates_normalize(json_decode((string) @file_get_contents($file), true));
+    return certificates_normalize(json_store_read(certificates_file()));
 }
 
 /**
@@ -41,28 +39,7 @@ function certificates_read(): array
  */
 function certificates_update(callable $fn): array
 {
-    $file = certificates_file();
-    $dir = dirname($file);
-    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) return [false, null];
-    $fh = @fopen($file, 'c+');
-    if ($fh === false) return [false, null];
-    try {
-        flock($fh, LOCK_EX);
-        $raw = stream_get_contents($fh);
-        $store = certificates_normalize(is_string($raw) && $raw !== '' ? json_decode($raw, true) : null);
-        [$store, $result] = $fn($store);
-        $json = json_encode($store, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($json === false) return [false, null];
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, $json);
-        fflush($fh);
-        @chmod($file, 0600);
-        return [true, $result];
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+    return json_store_update(certificates_file(), fn (array $data) => $fn(certificates_normalize($data)));
 }
 
 /** Prochain numéro pour l'année, sans le réserver (aperçu dans l'admin). */

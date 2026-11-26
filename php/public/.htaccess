@@ -19,6 +19,8 @@ RedirectMatch 404 /\.(?!well-known)
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
+  # Validation des certificats SSL (Let's Encrypt, Sectigo de cPanel) : jamais redirigée
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
   # Le dashboard et la page de connexion passent toujours par PHP (défense en profondeur :

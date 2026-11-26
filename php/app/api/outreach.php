@@ -26,37 +26,19 @@ function outreach_file(): string
 
 function outreach_read(): array
 {
-    $file = outreach_file();
-    $d = is_file($file) ? json_decode((string) @file_get_contents($file), true) : null;
+    $d = json_store_read(outreach_file());
     return is_array($d['emails'] ?? null) ? $d['emails'] : [];
 }
 
 /** Ajoute un envoi en tête de l'historique, sous verrou. */
 function outreach_append(array $rec): bool
 {
-    $file = outreach_file();
-    $dir = dirname($file);
-    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) return false;
-    $fh = @fopen($file, 'c+');
-    if ($fh === false) return false;
-    try {
-        flock($fh, LOCK_EX);
-        $raw = stream_get_contents($fh);
-        $d = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+    [$ok] = json_store_update(outreach_file(), function (array $d) use ($rec) {
         $list = is_array($d['emails'] ?? null) ? $d['emails'] : [];
         array_unshift($list, $rec);
-        $json = json_encode(['emails' => array_slice($list, 0, OUTREACH_KEEP)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($json === false) return false;
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, $json);
-        fflush($fh);
-        @chmod($file, 0600);
-        return true;
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+        return [['emails' => array_slice($list, 0, OUTREACH_KEEP)], null];
+    });
+    return $ok;
 }
 
 function outreach_clean($v, int $max): string

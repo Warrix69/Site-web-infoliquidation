@@ -43,6 +43,7 @@ date_default_timezone_set('America/Toronto');
 
 require_once APP_DIR . '/lib/http.php';
 require_once APP_DIR . '/lib/security_log.php';
+require_once APP_DIR . '/lib/json_store.php';
 require_once APP_DIR . '/lib/site.php';
 require_once APP_DIR . '/lib/i18n.php';
 require_once APP_DIR . '/lib/router.php';

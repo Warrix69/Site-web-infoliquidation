@@ -161,8 +161,8 @@ function ebay_store_refresh_token(string $token, int $expiresInSeconds): bool
     $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
     $json = json_encode([
         'refresh_token' => $token,
-        'created_at' => gmdate('Y-m-dTH:i:sZ'),
-        'expires_at' => gmdate('Y-m-dTH:i:sZ', time() + max(0, $expiresInSeconds)),
+        'created_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        'expires_at' => gmdate('Y-m-d\TH:i:s\Z', time() + max(0, $expiresInSeconds)),
     ]);
     if (@file_put_contents($tmp, $json, LOCK_EX) === false) return false;
     @chmod($tmp, 0600);
@@ -183,6 +183,10 @@ function ebay_token_status(): array
 {
     $entry = ebay_refresh_token_entry();
     $expiresAt = $entry['expires_at'] ?? null;
+    // Anciennes versions : date écrite sans échappement (« 2028-05-27GMT02:54:200 ») → remise au format ISO
+    if (is_string($expiresAt) && strtotime($expiresAt) === false && preg_match('/^(d{4}-d{2}-d{2})D+(d{2}:d{2}:d{2})/', $expiresAt, $m)) {
+        $expiresAt = $m[1] . 'T' . $m[2] . 'Z';
+    }
     $days = null;
     if ($expiresAt !== null && ($ts = strtotime($expiresAt)) !== false) {
         $days = (int) floor(($ts - time()) / 86400);
