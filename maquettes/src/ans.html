@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maquette 3 : les 20 ans | Info Liquidation Recycle</title>
+<style>@font-face{font-family:Titre;font-weight:900;src:url({{font:titre}}) format("woff2")}
+{{poppins}}
+{{css}}
+canvas{position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.act{position:absolute;z-index:4;left:0;right:0;text-align:center;pointer-events:none;padding:0 18px}.act p{font-size:18px;font-weight:500;line-height:1.4;margin-bottom:14px}.act a{pointer-events:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:900px){.act p{font-size:16px;margin-bottom:10px}}
+</style></head><body><main class="hero" id="h">
+{{entete}}
+<h1 aria-label="Recyclage informatique et électronique"><span class="geant" aria-hidden="true"></span><span class="suite" aria-hidden="true"></span></h1>
+<div class="act" id="act"><a class="cta" href="#">Demander un ramassage gratuit</a></div>
+<p class="sr">Plus de 20 ans d'expérience.</p><canvas id="c" aria-hidden="true"></canvas></main>
+<script>window.IMG={ {{imgs:portable,ecran,disque-dur,telephone,routeur,clavier,souris}} };</script><script>{{js:ans.js}}</script></body></html>

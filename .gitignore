@@ -41,3 +41,6 @@ next-env.d.ts
 
 # Audit des secrets : indices sur les clés, ne jamais publier
 /php/SECRETS_AUDIT.md
+
+# Maquettes : dépendances locales
+maquettes/**/node_modules

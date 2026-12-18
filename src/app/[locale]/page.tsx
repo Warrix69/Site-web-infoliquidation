@@ -8,7 +8,7 @@ import { Magnetic } from "@/components/motion/Magnetic";
 import { BinSection, type BinLabels } from "@/components/home/BinSection";
 import { DataDestruction, type DestructionLabels } from "@/components/home/DataDestruction";
 import { FlowSection, type FlowLabels } from "@/components/home/FlowSection";
-import { Hero, type HeroLabels } from "@/components/home/Hero";
+import { CamionHero } from "@/components/home/camion/CamionHero";
 import { StepsTimeline, type StepItem, type StepsMock } from "@/components/home/StepsTimeline";
 import { Counter } from "@/components/motion/Counter";
 import { Reveal } from "@/components/motion/Reveal";
@@ -44,16 +44,6 @@ export default async function HomePage({ params }: Params) {
   const t = await getTranslations("home");
   const tAll = await getTranslations();
 
-  const heroLabels: HeroLabels = {
-    titleLead: t("hero.titleLead"),
-    titleAccent: t("hero.titleAccent"),
-    since: t("hero.since"),
-    years: t.raw("hero.years") as HeroLabels["years"],
-    promise: t("hero.promise"),
-    ctaPrimary: t("hero.ctaPrimary"),
-    ctaHow: t("hero.ctaHow"),
-    devices: t.raw("hero.devices") as HeroLabels["devices"]
-  };
   const binLabels = t.raw("hero.bin") as BinLabels;
   const flowLabels = t.raw("flow") as FlowLabels;
   const destructionLabels = t.raw("destruction") as DestructionLabels;
@@ -66,8 +56,8 @@ export default async function HomePage({ params }: Params) {
 
   return (
     <>
-      {/* Hero : chaque appareil a une seconde vie (3D) */}
-      <Hero labels={heroLabels} />
+      {/* Héros : le camion qui arrive et se charge (landing 2026-12-18) */}
+      <CamionHero locale={locale === "en" ? "en" : "fr"} />
 
       {/* Chiffres clés */}
       <section data-theme="dark" className="relative overflow-hidden text-mist">
