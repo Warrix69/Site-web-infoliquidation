@@ -11,7 +11,7 @@ type MarqueeProps = {
 const BASE_SPEED = 38; // px/s
 
 /**
- * Ruban infini dont la vitesse et le sens suivent le scroll de la page.
+ * Ruban infini qui défile seul, à vitesse constante (il ne réagit plus au défilement de la page).
  * Se met en pause au survol ; en mouvement réduit, il devient une rangée
  * qu'on fait défiler soi-même.
  */
@@ -32,9 +32,7 @@ export function Marquee({ children, label, className }: MarqueeProps) {
     }
 
     let x = 0;
-    let dir = -1;
-    let boost = 0;
-    let lastY = window.scrollY;
+    const dir = -1;
     let lastT = performance.now();
     let raf = 0;
     let visible = false;
@@ -44,8 +42,7 @@ export function Marquee({ children, label, className }: MarqueeProps) {
       const dt = Math.min(0.05, (t - lastT) / 1000);
       lastT = t;
       const width = half.offsetWidth + 16;
-      boost *= 0.92;
-      const speed = hover ? 0 : BASE_SPEED + boost;
+      const speed = hover ? 0 : BASE_SPEED;
       x += dir * speed * dt;
       if (width > 0) {
         if (x <= -width) x += width;
@@ -53,14 +50,6 @@ export function Marquee({ children, label, className }: MarqueeProps) {
       }
       track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
       raf = visible ? requestAnimationFrame(loop) : 0;
-    };
-
-    const onScroll = () => {
-      const y = window.scrollY;
-      const dy = y - lastY;
-      lastY = y;
-      if (Math.abs(dy) > 0.5) dir = dy > 0 ? -1 : 1;
-      boost = Math.min(900, boost + Math.abs(dy) * 6);
     };
 
     const io = new IntersectionObserver(([entry]) => {
@@ -77,7 +66,6 @@ export function Marquee({ children, label, className }: MarqueeProps) {
     root.addEventListener("pointerleave", leave);
     root.addEventListener("focusin", enter);
     root.addEventListener("focusout", leave);
-    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);
@@ -86,7 +74,6 @@ export function Marquee({ children, label, className }: MarqueeProps) {
       root.removeEventListener("pointerleave", leave);
       root.removeEventListener("focusin", enter);
       root.removeEventListener("focusout", leave);
-      window.removeEventListener("scroll", onScroll);
     };
   }, []);
 

@@ -60,8 +60,20 @@ export default async function HomePage({ params }: Params) {
       <CamionHero locale={locale === "en" ? "en" : "fr"} />
 
       {/* Chiffres clés */}
-      <section data-theme="dark" className="relative overflow-hidden text-mist">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-5 py-16 sm:grid-cols-3 sm:px-8 lg:grid-cols-5 lg:py-20">
+      {/* Fondus : le vert du bas du héros glisse vers le noir, puis le noir vers le blanc de la section suivante */}
+      <section
+        data-theme="dark"
+        className="relative overflow-hidden text-mist"
+        style={{
+          background:
+            "linear-gradient(180deg,#00862f 0%,var(--color-forest) var(--fondu),var(--color-forest) calc(100% - var(--fondu)),var(--color-paper) 100%)",
+          ["--fondu" as string]: "clamp(110px, 14vw, 200px)"
+        }}
+      >
+        <div
+          className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-5 sm:grid-cols-3 sm:px-8 lg:grid-cols-5"
+          style={{ paddingBlock: "calc(var(--fondu) + 12px)" }}
+        >
           {stats.map((item, i) => (
             <Reveal key={i} delay={i * 0.08}>
               {item.prefix ? (
@@ -102,13 +114,10 @@ export default async function HomePage({ params }: Params) {
       {/* Le bac bleu se remplit : minimum 10 items */}
       <BinSection labels={binLabels} cta={t("hero.ctaPrimary")} />
 
-      {/* Destruction des données : le disque dur se dissout */}
-      <DataDestruction labels={destructionLabels} />
-
-      {/* Zones desservies */}
+      {/* Zones desservies : sans animation au défilement (les villes défilent déjà d'elles-mêmes) */}
       <section className="relative overflow-hidden bg-sand py-16 sm:py-24">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
-          <Reveal className="lg:col-span-5">
+          <div className="lg:col-span-5">
             <p className="text-sm font-semibold text-emerald">{t("zones.eyebrow")}</p>
             <h2 className="mt-3 font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-ink sm:text-4xl lg:text-[2.75rem]">
               {t("zones.title")}
@@ -121,8 +130,8 @@ export default async function HomePage({ params }: Params) {
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
               {t("zones.addressNote")}
             </Link>
-          </Reveal>
-          <Reveal delay={0.1} className="lg:col-span-7">
+          </div>
+          <div className="lg:col-span-7">
             <ul className="grid grid-cols-2 gap-3 sm:gap-4">
               {regions.map((region, i) => (
                 <li
@@ -142,12 +151,15 @@ export default async function HomePage({ params }: Params) {
                 </li>
               ))}
             </ul>
-          </Reveal>
+          </div>
         </div>
         <div className="mt-12">
           <CitiesMarquee locale={locale} label={t("zones.marqueeLabel")} />
         </div>
       </section>
+
+      {/* Destruction des données : le disque dur se dissout */}
+      <DataDestruction labels={destructionLabels} />
 
       {/* Rien n'est perdu : ramasser, détruire, recycler */}
       <FlowSection labels={flowLabels} />

@@ -213,7 +213,8 @@ position:absolute;display:inline-flex;align-items:center;gap:calc(20px*var(--k))
 @media(prefers-reduced-motion:reduce){.hero .lien .sep,.hero .avis{opacity:1;transition:none}}
 @media(max-width:900px){.hero[data-f=final] .cta.grand{width:auto;max-width:none;min-height:50px;font-size:15px;padding:0 6px 0 20px;gap:12px;justify-content:center;align-self:center}.hero[data-f=final] .cta.grand:after{width:38px;height:38px;background-size:17px}.hero[data-f=final] .cta.grand:before{inset:-5px}}
 @media(max-width:370px){.hero[data-f=final] .cta.grand{font-size:14px;padding-left:16px;gap:10px}}
-@media(max-width:900px){.hero[data-f=final] h1 .suite i{transform:translateY(-.35em);animation-duration:.8s}} /* sur cellulaire, le sous-titre descend d'en haut : il ne passe plus dans le bouton */
+/* sous-titre : apparaît simplement de gauche à droite (lettre par lettre, sans rotation ni montée) */
+.hero[data-f=final] h1 .suite i{transform:translateX(-.28em);animation-duration:.55s;animation-timing-function:cubic-bezier(.22,1,.36,1)} /* sur cellulaire, le sous-titre descend d'en haut : il ne passe plus dans le bouton */
 .hero .choix .bouclier{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#fff;color:#0b7a33;box-shadow:0 8px 20px -10px rgba(0,50,18,.6)}.hero .choix .bouclier svg{width:24px;height:24px;color:#0b7a33}
 .hero .choix .cert p{font-size:14px}
 @media(max-width:1100px) and (min-width:901px){.hero .choix .cert p br:last-of-type{display:none}}

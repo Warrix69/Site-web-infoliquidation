@@ -15,10 +15,10 @@ const secousse = (f = 1) => $('caisse').animate([{ transform: 'none' }, { transf
 // charge la 3D à part (au plus 1,5 s) ; sans elle, la page reste complète
 const charger3d = () => new Promise(ok => {
   if (window.ILR3D) return ok(true);
-  const sc = document.createElement('script'), fin = v => { clearTimeout(minu); ok(v); }, minu = setTimeout(() => fin(false), 1500);
+  const sc = document.createElement('script'), fin = v => { clearTimeout(minu); ok(v); }, minu = setTimeout(() => fin(false), 15000);
   sc.src = __SITE__ ? '/landing/camion-3d.js' : '2-camion-3d.js'; sc.onload = () => fin(!!window.ILR3D); sc.onerror = () => fin(false); document.head.append(sc);
 }).then(v => { if (!v) return false; try { D = window.ILR3D({ $, hero, MODE }); mo = D.mo; fonds.push(...D.fonds); traits.push(...D.traits); return true; } catch (e) { return false; } });
-let DEJA = false, LEGER = false; try { DEJA = !R && sessionStorage.getItem('ilr-camion') === 'vu' && !PQ.has('rejouer'); sessionStorage.setItem('ilr-camion', 'vu'); } catch (e) { }
+let DEJA = false, LEGER = false; // le camion arrive à chaque chargement de la page (demande du client, 2026-12-18)
 let SAUT = DEJA ? 9 : 0; // visite répétée : le camion est déjà stationné et chargé
 let pouss = DEJA, eclat = DEJA; if (PIECES && !R && !DEJA) hero.dataset.charge = 'pieces'; else if (PIECES) { n = 10; $('vide').classList.add('net'); }
 if (DEJA) { $('lampe').style.opacity = .5; $('porte').style.transform = 'none'; }
@@ -121,9 +121,21 @@ function lancer() {
     dts.sort((a, b) => a - b); const med = dts[dts.length >> 1] ?? 99, p90 = dts[Math.floor(dts.length * .9)] ?? 99;
     hero.dataset.mesure = (hero.dataset.mesure ? hero.dataset.mesure + ' | ' : '') + (LEGER ? 'sans 3D : ' : 'avec 3D : ') + dts.length + ' images, médiane ' + med.toFixed(1) + ' ms, p90 ' + p90.toFixed(1) + ' ms';
     fin(dts.length >= 8 && med <= 21 && p90 <= 50, dts.length >= 6 && med <= 34); }); };
-  if (LEGER) { sans3d(); return sonder((bon, passable) => passable ? go() : (hero.dataset.perf = 'statique', statique())); }
-  charger3d().then(v => { if (!v) { LEGER = true; sans3d(); return sonder((bon, passable) => passable ? go() : (hero.dataset.perf = 'statique', statique())); }
-    sonder((bon) => { if (bon) return go(); LEGER = true; sans3d(); sonder((bon2, passable) => passable ? go() : (hero.dataset.perf = 'statique', statique())); }); });
+  // le camion part tout de suite (sans 3D) ; la 3D se télécharge pendant ce temps et apparaît en fondu dès qu'elle est prête,
+  // puis on surveille la fluidité : si l'appareil peine, elle est retirée sans que le camion soit touché
+  const peut3d = !LEGER; LEGER = true; sans3d();
+  sonder((bon, passable) => {
+    if (!passable) { hero.dataset.perf = 'statique'; return statique(); }
+    go(); if (!peut3d || !hero.isConnected) return;
+    charger3d().then(v => {
+      if (!v || !hero.isConnected) return;
+      const c = $('c'), op = c.style.opacity || '.85'; c.style.display = ''; c.style.opacity = '0'; c.style.transition = 'opacity .9s ease';
+      LEGER = false; hero.dataset.perf = 'complet'; requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = op; }));
+      const dts = []; let av; requestAnimationFrame(function veille(m) { if (av !== undefined) dts.push(m - av); av = m; if (dts.length < 40) return requestAnimationFrame(veille);
+        dts.sort((a, b) => a - b); const med = dts[20], p90 = dts[36]; hero.dataset.mesure = (hero.dataset.mesure || '') + ' | avec 3D : médiane ' + med.toFixed(1) + ' ms, p90 ' + p90.toFixed(1) + ' ms';
+        if (med > 21 || p90 > 50) { c.style.opacity = '0'; setTimeout(() => { LEGER = true; sans3d(); hero.dataset.perf = 'leger'; }, 900); } });
+    });
+  });
 }
 if (R) { n = 10; maj(); $('porte').style.transform = 'none'; van.style.transform = 'none'; t0 = 0; image(9000); } else lancer();
 // Mesure des clics : chaque clic important est envoyé dans window.dataLayer (format Google Tag Manager / Google Analytics 4).

@@ -78,10 +78,11 @@ export function BinSection({ labels, cta }: { labels: BinLabels; cta: string }) 
       raf = 0;
       if (!visible) return;
       const rect = track.getBoundingClientRect();
-      const total = Math.max(1, rect.height - window.innerHeight);
-      const P = reduce ? 1 : clamp(-rect.top / total);
+      // le bac se remplit pendant que la section arrive à l'écran : un court coup de molette suffit
+      const lead = window.innerHeight * 0.3;
+      const P = reduce ? 1 : clamp((lead - rect.top) / lead);
       // progression lissée : les chutes restent fluides même avec la molette
-      Pe = reduce ? 1 : Pe + (P - Pe) * 0.14;
+      Pe = reduce ? 1 : Pe + (P - Pe) * 0.2;
 
       let landed = 0;
       let impact = 0;
@@ -188,7 +189,7 @@ export function BinSection({ labels, cta }: { labels: BinLabels; cta: string }) 
 
   return (
     <section className="relative bg-paper text-ink">
-      <div ref={trackRef} className="relative h-[170vh] motion-reduce:h-auto lg:h-[190vh] motion-reduce:lg:h-auto">
+      <div ref={trackRef} className="relative h-[115vh] motion-reduce:h-auto lg:h-[115vh] motion-reduce:lg:h-auto">
         {/* Mobile : la carte occupe la hauteur sous l'en-tête replié, le bac rapetisse avec la scène (cqh) */}
         <div className="sticky top-0 flex h-[100svh] items-center pb-4 pt-[5.5rem] motion-reduce:static motion-reduce:h-auto motion-reduce:py-16 lg:pt-32">
           <div className="mx-auto h-[min(calc(100svh-6.5rem),640px)] w-full max-w-6xl px-5 motion-reduce:h-[640px] sm:px-8 lg:h-[min(76svh,640px)]">
