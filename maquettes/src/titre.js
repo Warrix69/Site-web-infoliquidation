@@ -36,4 +36,4 @@ function place() { if (!hero.isConnected) return;
   const sc = document.getElementById('sceau'), sw = Math.min(210, Math.max(150, lv * .75)); css('--sw', sw); sc.style.left = px(m + (lv - sw) / 2); sc.style.top = px(top + vh * .5 - sw / 2);
   pos.forEach(([i, c, f]) => { V[i].style.left = V[i].style.right = ''; V[i].style[c] = px(m); V[i].style.top = px(top + vh * f); V[i].style.display = lv < 190 ? 'none' : ''; });
 }
-let lw = 0; pret().then(() => { place(); lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw || innerWidth > 900) { lw = innerWidth; place(); } }); });
+let lw = 0; pret().then(() => { place(); hero.dataset.place = '1'; lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw || innerWidth > 900) { lw = innerWidth; place(); } }); });

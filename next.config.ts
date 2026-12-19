@@ -6,6 +6,12 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // CSS mise directement dans la page : plus de fichier CSS qui bloque le premier affichage
+    inlineCss: true,
+    // n'importer que les morceaux utilisés de ces librairies
+    optimizePackageImports: ["framer-motion", "lucide-react"]
+  },
   images: {
     formats: ["image/avif", "image/webp"]
   },
@@ -28,6 +34,15 @@ const nextConfig: NextConfig = {
             value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"
           }
         ]
+      },
+      // Fichiers du héros : le script porte un numéro de version (?v=…), il peut rester en cache un an
+      {
+        source: "/landing/:file(.*\\.js)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]
+      },
+      {
+        source: "/(landing/img|landing/fonts|images)/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }]
       },
       {
         source: "/admin/:path*",

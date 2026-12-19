@@ -330,7 +330,7 @@
     "zones": {
       "eyebrow": "Service areas",
       "title": "Everywhere in Greater Montreal and surrounding areas",
-      "desc": "We cover Montreal, the North Shore and Laval. For more than 50 items, we also travel to the South Shore. Minimum of 10 items for a free pickup.",
+      "desc": "We cover Montreal, Laval, the North Shore and the South Shore. Minimum of 10 items for a free pickup.",
       "regions": [
         "Greater Montreal",
         "North Shore",
@@ -338,7 +338,7 @@
         "Laval"
       ],
       "addressNote": "Our address: 514 Chemin de la Rivière Sud, Suite 102, Saint-Eustache",
-      "regionNotes": ["", "", "50+ items", ""],
+      "regionNotes": ["", "", "", ""],
       "marqueeLabel": "Cities served"
     },
     "adapted": {

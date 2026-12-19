@@ -17,7 +17,7 @@ const charger3d = () => new Promise(ok => {
   if (window.ILR3D) return ok(true);
   const sc = document.createElement('script'), fin = v => { clearTimeout(minu); ok(v); }, minu = setTimeout(() => fin(false), 15000);
   sc.src = __SITE__ ? '/landing/camion-3d.js' : '2-camion-3d.js'; sc.onload = () => fin(!!window.ILR3D); sc.onerror = () => fin(false); document.head.append(sc);
-}).then(v => { if (!v) return false; try { D = window.ILR3D({ $, hero, MODE }); mo = D.mo; fonds.push(...D.fonds); traits.push(...D.traits); return true; } catch (e) { return false; } });
+}).then(v => { if (!v) return false; try { D = window.ILR3D({ $, hero, MODE }); mo = D.mo; fonds.push(...D.fonds); traits.push(...D.traits); reveille(); return true; } catch (e) { return false; } });
 let DEJA = false, LEGER = false; // le camion arrive à chaque chargement de la page (demande du client, 2026-12-18)
 let SAUT = DEJA ? 9 : 0; // visite répétée : le camion est déjà stationné et chargé
 let pouss = DEJA, eclat = DEJA; if (PIECES && !R && !DEJA) hero.dataset.charge = 'pieces'; else if (PIECES) { n = 10; $('vide').classList.add('net'); }
@@ -28,6 +28,13 @@ function eclair() { // porte grande ouverte : la lumière intérieure s'allume (
   $('lampe').animate([{ opacity: 0 }, { opacity: .55, offset: .25 }, { opacity: .4, offset: .4 }, { opacity: .6, offset: .55 }, { opacity: .5 }], { duration: 900, easing: ez, fill: 'forwards' });
 }
 const vols = [], fonds = [], traits = []; let mx = 0, tx = 0, t0, dern = 0, etape = 0, fini = false;
+// performance : mesures et sélections gardées en mémoire au lieu d'être refaites à chaque image
+let RAY = 0, FLOU = '', NA = -1, CI, ANS, dort = false;
+/* Boucle d'animation. Sans 3D, elle s'endort une fois tout posé et immobile (zéro travail en arrière-plan),
+   et se réveille au mouvement de la souris ou au redimensionnement. */
+const FIN = 6;
+function boucle() { dort = false; requestAnimationFrame(function b(m) { image(m); if (!hero.isConnected) return; if (!mo && dern > FIN && !vols.length && Math.abs(mx - tx) < .002) { dort = true; return; } requestAnimationFrame(b); }); }
+function reveille() { if (dort && hero.isConnected) boucle(); }
 function poussiere() { for (const [x, k] of [[14.2, 0], [81.2, 1]]) for (let j = 0; j < 7; j++) { const d = document.createElement('i'); d.className = 'nuage'; d.style.left = x + '%'; van.append(d); const dx = 30 + j * 22 + k * 10, dy = -12 - (j % 3) * 14, sc = 1.4 + j * .35; d.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .75 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${sc})`, opacity: 0 }], { duration: 900 + j * 120, delay: j * 30, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => d.remove(); } }
 function porte() { const h = hero.getBoundingClientRect(), v = $('vide').getBoundingClientRect(); return [v.left - h.left + v.width / 2 - mo.W / 2, mo.H / 2 - (v.top - h.top + v.height * (.78 - Math.min(n + vols.length, 9) * .055)), v.width]; }
 function lance(k, t, i) {
@@ -48,8 +55,8 @@ const FL = []; let flA, flFin = false; // mesure de fluidité (4 premières seco
 function image(ms) { if (!hero.isConnected) return; // page quittée (navigation interne du site) : on arrête
   if (!flFin && dern > 0 && !DEJA) { if (flA !== undefined) FL.push(ms - flA); flA = ms; if (dern > 4) { flFin = true; const a = [...FL].sort((x, y) => x - y), q = p => a[Math.floor(a.length * p)].toFixed(1); hero.dataset.fluide = `${a.length} images, médiane ${q(.5)} ms, p95 ${q(.95)} ms, max ${a[a.length - 1].toFixed(0)} ms, >25 ms : ${a.filter(x => x > 25).length}`; } }
   t0 ??= ms; const t = (ms - t0) / 1000 - .1 + SAUT; dern = t; const W = hero.clientWidth, H = hero.clientHeight, e = R ? 1 : frein(t / ARR), q = 1 - e, v = R ? 0 : Math.pow(1 - cl(t / ARR), 2.4); tx += (mx - tx) * .06;
-  van.style.transform = q > .0005 ? `translateX(${q * 110}vw)` : `translateX(${tx * -6}px)`; const ray = van.offsetWidth * 52 / 1200 || 1; tours.forEach(r => r.style.transform = `rotate(${(q * 1.1 * innerWidth / ray * 57.2958).toFixed(2)}deg)`);
-  const f = v * 26; $('flou').setAttribute('stdDeviation', `${f.toFixed(1)} 0`); van.style.filter = f > .4 && !LEGER ? 'url(#vite)' : 'none';
+  van.style.transform = q > .0005 ? `translateX(${q * 110}vw)` : `translateX(${tx * -6}px)`; const ray = RAY ||= van.offsetWidth * 52 / 1200 || 1; tours.forEach(r => r.style.transform = `rotate(${(q * 1.1 * innerWidth / ray * 57.2958).toFixed(2)}deg)`);
+  const f = v * 26, fs = f.toFixed(1); if (fs !== FLOU) { FLOU = fs; $('flou').setAttribute('stdDeviation', `${fs} 0`); van.style.filter = f > .4 && !LEGER ? 'url(#vite)' : 'none'; }
   if (!R) {
     if (!pouss && t > STOP - .05) { pouss = true; poussiere(); }
     const b = t - STOP, pi = b > 0 ? Math.exp(-b * 4.6) * Math.sin(b * 12) : 0; if (b > 0 && b < 1.2) $('caisse').style.transform = `rotate(${-pi * 1.1}deg) translateY(${Math.abs(pi) * .7}%)`; else if (b >= 1.2 && etape < 1) { etape = 1; $('caisse').style.transform = ''; }
@@ -64,11 +71,11 @@ function image(ms) { if (!hero.isConnected) return; // page quittée (navigation
     if (!fini && n >= 10) { fini = true; if (!DEJA) secousse(1.8); $('cta').classList.add('appel'); }
     // les vignettes de verre et le pied entrent quand le camion s'arrête
     FI ??= [...document.querySelectorAll('.fiche')]; FI.forEach((x, i) => { const d = STOP + .1 + (i % 4) * .12; if (t > d && !x.classList.contains('vue')) { x.classList.add('vue'); setTimeout(() => x.classList.add('pose'), 1800); } });
-    document.querySelectorAll('.choix .item').forEach((x, i) => t > STOP + .5 + (i % 4) * .12 && x.classList.add('vue'));
+    (CI ??= [...document.querySelectorAll('.choix .item')]).forEach((x, i) => t > STOP + .5 + (i % 4) * .12 && x.classList.add('vue'));
     V.forEach((x, i) => { if (t > STOP + .15 + i * .09 && !x.classList.contains('vue')) x.classList.add('vue'); });
     [['slogan', 1.55], ['cta', .15], ['tel', .28], ['f20', 1.75], ['f0', 1.85]].forEach(([id, d]) => t > d && $(id).classList.add('montre'));
     if (t > STOP + .3) $('sceau').classList.add('vue'); if (t > OUVRE + .9) $('collant').classList.add('colle');
-    const na = Math.round(20 * out((t - STOP) / 1.4)); document.querySelectorAll('[data-ans]').forEach(b => b.textContent = na);
+    const na = Math.round(20 * out((t - STOP) / 1.4)); if (na !== NA) { NA = na; (ANS ??= [...document.querySelectorAll('[data-ans]')]).forEach(b => b.textContent = na); }
     if (V[0]) { const p = `translate(${tx * 10}px,${(mx * 0)}px)`; document.getElementById('infos').style.transform = W > 900 ? p : ''; }
   }
   if (!mo) return;
@@ -86,7 +93,8 @@ function image(ms) { if (!hero.isConnected) return; // page quittée (navigation
 if (FLASH) { n = 10; $('vide').classList.add('net'); }
 maj();
 new ResizeObserver(() => { if (mo) mo.taille(); if (R) image(9000); }).observe(hero);
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = e.clientX / innerWidth * 2 - 1; });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; reveille(); } });
+addEventListener('resize', () => { RAY = 0; reveille(); });
 // Test de puissance (une demi-seconde, pendant que la page s'affiche) :
 //  - appareil capable : animation complète (camion, chargement, objets 3D, flou de vitesse)
 //  - appareil moyen : même animation, sans objets 3D en arrière-plan ni flou de vitesse
@@ -99,10 +107,10 @@ function statique() {
 function lancer() {
   $('cta').classList.add('montre'); $('tel').classList.add('montre'); // le bouton n'attend jamais le test
   hero.dataset.perf = 'test';
-  if (DEJA) { hero.dataset.perf = 'deja'; return requestAnimationFrame(function b(m) { image(m); if (hero.isConnected) requestAnimationFrame(b); }); }
+  if (DEJA) { hero.dataset.perf = 'deja'; return boucle(); }
   const force = PQ.get('perf'); // pour les essais : ?perf=complet|leger|statique
   if (force === 'statique') { hero.dataset.perf = force; return statique(); }
-  if (force === 'complet' || force === 'leger') { const fin = v => { LEGER = !v; if (LEGER) sans3d(); hero.dataset.perf = LEGER ? 'leger' : 'complet'; requestAnimationFrame(function b(m) { image(m); if (hero.isConnected) requestAnimationFrame(b); }); }; return force === 'leger' ? fin(false) : charger3d().then(fin); }
+  if (force === 'complet' || force === 'leger') { const fin = v => { LEGER = !v; if (LEGER) sans3d(); hero.dataset.perf = LEGER ? 'leger' : 'complet'; boucle(); }; return force === 'leger' ? fin(false) : charger3d().then(fin); }
   const N = navigator, cx = N.connection || {};
   if (cx.saveData || /2g/.test(cx.effectiveType || '')) { hero.dataset.perf = 'statique'; return statique(); }
   // carte graphique absente (rendu logiciel) : la 3D gèlerait l'écran, on passe directement à la version légère
@@ -110,7 +118,7 @@ function lancer() {
   let logiciel = false, webgl = false; try { const g = document.createElement('canvas').getContext('webgl'); if (g) { webgl = true; const x = g.getExtension('WEBGL_debug_renderer_info'); logiciel = /swiftshader|llvmpipe|software|basic render/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''); g.getExtension('WEBGL_lose_context')?.loseContext(); } } catch (e) { }
   // cellulaire : jamais d'objets 3D (même rendu qu'avant), donc rien à télécharger
   LEGER = !webgl || logiciel || hero.clientWidth <= 900 || (N.hardwareConcurrency || 8) <= 4 || (N.deviceMemory || 8) <= 4;
-  const go = () => { hero.dataset.perf = LEGER ? 'leger' : 'complet'; t0 = undefined; requestAnimationFrame(function b(m) { image(m); if (hero.isConnected) requestAnimationFrame(b); }); };
+  const go = () => { hero.dataset.perf = LEGER ? 'leger' : 'complet'; t0 = undefined; boucle(); };
   // mesure : on ignore les premières images (préparation), puis on chronomètre jusqu'à 20 images (au plus 0,6 s)
   const sonder = (fin) => { const dts = []; let av, d0, s0, rech = 0; requestAnimationFrame(function sonde(m) {
     s0 ??= m;

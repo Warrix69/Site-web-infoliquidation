@@ -76,7 +76,10 @@ export default async function HomePage({ params }: Params) {
       {/* Le bac bleu se remplit : minimum 10 items */}
       <BinSection labels={binLabels} cta={t("hero.ctaPrimary")} />
 
-      {/* Zones desservies : 4 cases qui arrivent une à une, villes sur deux rangées */}
+      {/* Rien n'est perdu : ramasser, détruire, recycler */}
+      <FlowSection labels={flowLabels} />
+
+      {/* Zones desservies : 4 cases qui apparaissent au défilement, villes sur une rangée */}
       <section className="relative overflow-hidden bg-sand py-16 sm:py-24">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
@@ -115,9 +118,6 @@ export default async function HomePage({ params }: Params) {
           }}
         />
       </section>
-
-      {/* Rien n'est perdu : ramasser, détruire, recycler */}
-      <FlowSection labels={flowLabels} />
 
       {/* 11. CTA final plein écran — fond noir */}
       <section

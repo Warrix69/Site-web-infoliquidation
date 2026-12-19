@@ -330,7 +330,7 @@
     "zones": {
       "eyebrow": "Zones desservies",
       "title": "Partout dans le Grand Montréal et ses environs",
-      "desc": "Nous couvrons Montréal, la Rive-Nord et Laval. Pour plus de 50 items, nous nous déplaçons aussi sur la Rive-Sud. Minimum de 10 items pour un ramassage sans frais.",
+      "desc": "Nous couvrons Montréal, Laval, la Rive-Nord et la Rive-Sud. Minimum de 10 items pour un ramassage sans frais.",
       "regions": [
         "Grand Montréal",
         "Rive-Nord",
@@ -338,7 +338,7 @@
         "Laval"
       ],
       "addressNote": "Notre adresse : 514 Chemin de la Rivière Sud, local 102, Saint-Eustache",
-      "regionNotes": ["", "", "Dès 50 items", ""],
+      "regionNotes": ["", "", "", ""],
       "marqueeLabel": "Villes desservies"
     },
     "adapted": {

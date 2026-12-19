@@ -27,14 +27,11 @@ function Row({ locale, label, reverse }: CitiesMarqueeProps & { reverse?: boolea
   );
 }
 
-/** Villes desservies sur deux rangées qui défilent en sens opposés (liens vers les pages villes). */
+/** Villes desservies sur une rangée qui défile (liens vers les pages villes). */
 export function CitiesMarquee({ locale, label }: CitiesMarqueeProps) {
   return (
     <div className="[mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
       <Row locale={locale} label={label} />
-      <div aria-hidden="true">
-        <Row locale={locale} label={label} reverse />
-      </div>
     </div>
   );
 }

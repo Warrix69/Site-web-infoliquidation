@@ -39,7 +39,6 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
 
     const img = new Image();
     img.decoding = "async";
-    img.src = SRC;
 
     let dpr = 1;
     let n = 0;
@@ -54,8 +53,10 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
     let De = 0;
     let shown = false;
 
+    // préparation des particules (lecture des pixels, coûteuse) seulement quand la section approche
+    let near = false;
     const build = () => {
-      if (!img.complete || !img.naturalWidth) return;
+      if (!near || !img.complete || !img.naturalWidth) return;
       dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = box.clientWidth;
       const H = box.clientHeight;
@@ -177,6 +178,18 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
       kick();
     });
     io.observe(track);
+    const nearIo = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting && !near) {
+          near = true;
+          if (!img.src) img.src = SRC; // l'image n'est téléchargée qu'à l'approche (onload → build)
+          build();
+          nearIo.disconnect();
+        }
+      },
+      { rootMargin: "100% 0px" }
+    );
+    nearIo.observe(track);
     window.addEventListener("scroll", kick, { passive: true });
 
     return () => {
@@ -184,6 +197,7 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
       img.onload = null;
       ro.disconnect();
       io.disconnect();
+      nearIo.disconnect();
       window.removeEventListener("scroll", kick);
     };
   }, []);
