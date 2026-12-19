@@ -147,8 +147,6 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
   const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-moss";
   const errCls = "mt-1.5 flex items-center gap-1 text-xs text-red-400";
   const minItems = MIN_ITEMS;
-  const progressPct = Math.min(100, Math.round((total / minItems) * 100));
-  const reached = total >= minItems;
 
   if (status === "success") {
     return (
@@ -194,7 +192,7 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6 pb-24 lg:pb-0">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
         <label htmlFor="pickup-ilr-hp">Ne pas remplir ce champ</label>
         <input id="pickup-ilr-hp" ref={honeypotRef} type="text" name="ilr_hp_field" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" defaultValue="" />
@@ -206,6 +204,7 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
 
       {/* Coordonnées à gauche, quantités à droite (côte à côte sur grand écran) */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="space-y-6">
       {/* ─── 01 · Identité ───────────────────────────────── */}
       <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
@@ -342,6 +341,48 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         </div>
       </fieldset>
 
+      {/* ─── 03 · Certificat ─────────────────────────────── */}
+      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft">
+            <Shield className="h-5 w-5 text-emerald" aria-hidden="true" />
+            <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-accent font-display text-[10px] font-bold text-ink shadow-glow">
+              3
+            </span>
+          </div>
+          <div>
+            <legend className="font-display text-xl font-bold text-mist">
+              {labels.certificateTitle}
+            </legend>
+            <p className="mt-0.5 text-xs text-moss">Preuve légale de destruction des données — gratuit.</p>
+          </div>
+        </div>
+        <p className="text-sm leading-relaxed text-mist/90">{labels.certificateQuestion} *</p>
+        <div className="mt-4 flex gap-3">
+          {(["yes", "no"] as const).map((opt) => (
+            <label
+              key={opt}
+              className="group glass-light flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-6 py-3.5 text-sm font-semibold text-mist/90 transition-all duration-200 hover:border-emerald/40 has-[:checked]:border-emerald/70 has-[:checked]:bg-emerald-soft has-[:checked]:text-emerald has-[:checked]:shadow-glow"
+            >
+              <input
+                type="radio"
+                value={opt}
+                {...register("certificate")}
+                className="h-4 w-4 accent-emerald"
+              />
+              {opt === "yes" ? labels.yes : labels.no}
+            </label>
+          ))}
+        </div>
+        {errors.certificate && (
+          <p className={errCls}>
+            <AlertCircle className="h-3 w-3" aria-hidden="true" />
+            {errors.certificate.message}
+          </p>
+        )}
+      </fieldset>
+      </div>
+
       {/* ─── 02 · Quantités ──────────────────────────────── */}
       <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
@@ -452,45 +493,6 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
             </button>
           </div>
         </div>
-        <div className="mt-6 overflow-hidden rounded-2xl border border-emerald/30 bg-gradient-to-br from-emerald-soft to-surface/30 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-moss">
-                Total d&apos;items
-              </div>
-              <div className="mt-0.5 flex items-baseline gap-1.5 font-display">
-                <motion.span
-                  key={total}
-                  initial={reduce ? false : { scale: 0.7, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ type: "spring", damping: 15 }}
-                  className="text-3xl font-bold text-mist"
-                >
-                  {total}
-                </motion.span>
-                <span className="text-sm text-moss">/ min. {minItems}</span>
-              </div>
-            </div>
-            {reached ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald/40 bg-emerald/15 px-3 py-1 text-xs font-semibold text-emerald">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Minimum atteint
-              </span>
-            ) : (
-              <span className="text-xs text-moss">
-                encore <span className="font-bold text-mist">{minItems - total}</span>
-              </span>
-            )}
-          </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface/60">
-            <motion.div
-              initial={false}
-              animate={{ width: `${progressPct}%` }}
-              transition={{ type: "spring", damping: 20, stiffness: 150 }}
-              className="h-full rounded-full bg-gradient-accent"
-            />
-          </div>
-        </div>
         {minError && (
           <p className="mt-3 flex items-center gap-2 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -500,46 +502,6 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
       </fieldset>
       </div>
 
-      {/* ─── 03 · Certificat ─────────────────────────────── */}
-      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft">
-            <Shield className="h-5 w-5 text-emerald" aria-hidden="true" />
-            <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-accent font-display text-[10px] font-bold text-ink shadow-glow">
-              3
-            </span>
-          </div>
-          <div>
-            <legend className="font-display text-xl font-bold text-mist">
-              {labels.certificateTitle}
-            </legend>
-            <p className="mt-0.5 text-xs text-moss">Preuve légale de destruction des données — gratuit.</p>
-          </div>
-        </div>
-        <p className="text-sm leading-relaxed text-mist/90">{labels.certificateQuestion} *</p>
-        <div className="mt-4 flex gap-3">
-          {(["yes", "no"] as const).map((opt) => (
-            <label
-              key={opt}
-              className="group glass-light flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-6 py-3.5 text-sm font-semibold text-mist/90 transition-all duration-200 hover:border-emerald/40 has-[:checked]:border-emerald/70 has-[:checked]:bg-emerald-soft has-[:checked]:text-emerald has-[:checked]:shadow-glow"
-            >
-              <input
-                type="radio"
-                value={opt}
-                {...register("certificate")}
-                className="h-4 w-4 accent-emerald"
-              />
-              {opt === "yes" ? labels.yes : labels.no}
-            </label>
-          ))}
-        </div>
-        {errors.certificate && (
-          <p className={errCls}>
-            <AlertCircle className="h-3 w-3" aria-hidden="true" />
-            {errors.certificate.message}
-          </p>
-        )}
-      </fieldset>
 
       <p className="rounded-2xl bg-surface/40 px-5 py-4 text-sm leading-relaxed text-moss">
         {labels.bottomNote}
@@ -599,33 +561,6 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         )}
       </button>
 
-      {/* Barre total sticky mobile */}
-      <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-4 lg:hidden"
-        aria-hidden="true"
-      >
-        <div className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full border border-emerald/40 bg-ink/90 px-5 py-3 shadow-glow backdrop-blur-lg">
-          <div className="flex items-baseline gap-1 font-display">
-            <span className="text-xl font-bold text-mist">{total}</span>
-            <span className="text-xs text-moss">/ {minItems}</span>
-          </div>
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface/60">
-            <motion.div
-              initial={false}
-              animate={{ width: `${progressPct}%` }}
-              transition={{ type: "spring", damping: 20 }}
-              className="h-full rounded-full bg-gradient-accent"
-            />
-          </div>
-          {reached ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald" aria-hidden="true" />
-          ) : (
-            <span className="text-xs font-semibold text-moss">
-              {minItems - total} à faire
-            </span>
-          )}
-        </div>
-      </div>
     </form>
   );
 }
