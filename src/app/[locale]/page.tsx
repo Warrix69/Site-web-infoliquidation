@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { MapPin } from "lucide-react";
+import { BatteryCharging, Disc3, Laptop, MapPin, Monitor, Printer, Smartphone } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CitiesMarquee } from "@/components/home/CitiesMarquee";
 import { ClosingBin } from "@/components/home/ClosingBin";
@@ -10,24 +10,17 @@ import { DataDestruction, type DestructionLabels } from "@/components/home/DataD
 import { FlowSection, type FlowLabels } from "@/components/home/FlowSection";
 import { CamionHero } from "@/components/home/camion/CamionHero";
 import { StepsTimeline, type StepItem, type StepsMock } from "@/components/home/StepsTimeline";
-import { Counter } from "@/components/motion/Counter";
 import { Reveal } from "@/components/motion/Reveal";
-import { ServicesGrid } from "@/components/services/ServicesGrid";
+import { ServicesList } from "@/components/home/ServicesList";
 import { PrimaryButtonLink } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { pageMetadata } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
-type StatItem = {
-  prefix?: string;
-  value?: number;
-  suffix?: string;
-  label: string;
-  plain?: boolean;
-  /** Si présent, remplace le compteur par du texte libre (ex. « Sans frais »). */
-  text?: string;
-};
+
+/** Icône de chaque équipement de la bande noire, dans l'ordre de home.equipment.items. */
+const EQUIPMENT_ICONS = [Laptop, Monitor, Printer, Disc3, Smartphone, BatteryCharging];
 
 type Params = { params: Promise<{ locale: Locale }> };
 
@@ -49,7 +42,7 @@ export default async function HomePage({ params }: Params) {
   const destructionLabels = t.raw("destruction") as DestructionLabels;
 
 
-  const stats = t.raw("stats.items") as StatItem[];
+  const equipment = t.raw("equipment") as { title: string; items: string[]; outro: string };
   const steps = t.raw("steps.short") as StepItem[];
   const stepsMock = t.raw("steps.mock") as StepsMock;
   const regions = t.raw("zones.regions") as string[];
@@ -59,45 +52,39 @@ export default async function HomePage({ params }: Params) {
       {/* Héros : le camion qui arrive et se charge (landing 2026-12-18) */}
       <CamionHero locale={locale === "en" ? "en" : "fr"} />
 
-      {/* Chiffres clés */}
-      {/* Fondus : le vert du bas du héros glisse vers le noir, puis le noir vers le blanc de la section suivante */}
+      {/* Bande noire : le matériel accepté (le vert du héros glisse vers le noir) */}
       <section
         data-theme="dark"
         className="relative overflow-hidden text-mist"
         style={{
-          background:
-            "linear-gradient(180deg,#00862f 0%,var(--color-forest) var(--fondu),var(--color-forest) calc(100% - var(--fondu)),var(--color-paper) 100%)",
-          ["--fondu" as string]: "clamp(110px, 14vw, 200px)"
+          background: "linear-gradient(180deg,#00862f 0%,var(--color-forest) var(--fondu),var(--color-forest) 100%)",
+          ["--fondu" as string]: "clamp(90px, 11vw, 160px)"
         }}
       >
         <div
-          className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-5 sm:grid-cols-3 sm:px-8 lg:grid-cols-5"
-          style={{ paddingBlock: "calc(var(--fondu) + 12px)" }}
+          className="mx-auto w-full max-w-6xl px-5 sm:px-8"
+          style={{ paddingTop: "calc(var(--fondu) + 4px)", paddingBottom: "clamp(56px, 7vw, 88px)" }}
         >
-          {stats.map((item, i) => (
-            <Reveal key={i} delay={i * 0.08}>
-              {item.prefix ? (
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-moss">
-                  {item.prefix}
-                </p>
-              ) : null}
-              <p className="mt-2 font-display text-3xl font-bold leading-none text-lime sm:text-4xl">
-                {item.text ? (
-                  item.text
-                ) : (
-                  <Counter
-                    value={item.value ?? 0}
-                    suffix={item.suffix || undefined}
-                    plain={item.plain}
-                    locale={locale}
-                  />
-                )}
-              </p>
-              <p className="mt-3 text-xs font-medium uppercase tracking-[0.14em] text-moss sm:text-sm">
-                {item.label}
-              </p>
-            </Reveal>
-          ))}
+          <h2 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-paper sm:text-3xl">
+            {equipment.title}
+          </h2>
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {equipment.items.map((item, i) => {
+              const Icon = EQUIPMENT_ICONS[i] ?? Laptop;
+              return (
+                <li
+                  key={item}
+                  className="flex flex-col items-start gap-3 rounded-2xl bg-white/[0.06] p-4 transition-colors duration-300 hover:bg-white/[0.1]"
+                >
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-lime/15 text-lime">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-semibold leading-snug text-paper">{item}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-6 text-sm text-moss sm:text-base">{equipment.outro}</p>
         </div>
       </section>
 
@@ -161,12 +148,9 @@ export default async function HomePage({ params }: Params) {
       {/* Destruction des données : le disque dur se dissout */}
       <DataDestruction labels={destructionLabels} />
 
-      {/* Rien n'est perdu : ramasser, détruire, recycler */}
-      <FlowSection labels={flowLabels} />
-
-      {/* Services */}
+      {/* Services : liste simple (fond blanc entre deux sections noires) */}
       <section className="relative bg-paper py-16 sm:py-24">
-        <ServicesGrid
+        <ServicesList
           heading={{
             eyebrow: t("servicesSection.eyebrow"),
             title: t("servicesSection.title"),
@@ -174,6 +158,9 @@ export default async function HomePage({ params }: Params) {
           }}
         />
       </section>
+
+      {/* Rien n'est perdu : ramasser, détruire, recycler */}
+      <FlowSection labels={flowLabels} />
 
       {/* 11. CTA final plein écran — fond noir */}
       <section
