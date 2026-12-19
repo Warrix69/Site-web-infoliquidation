@@ -203,8 +203,7 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
       </p>
 
       {/* Coordonnées à gauche, quantités à droite (côte à côte sur grand écran) */}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {/* ─── 01 · Identité ───────────────────────────────── */}
       <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
@@ -341,50 +340,9 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         </div>
       </fieldset>
 
-      {/* ─── 03 · Certificat ─────────────────────────────── */}
-      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft">
-            <Shield className="h-5 w-5 text-emerald" aria-hidden="true" />
-            <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-accent font-display text-[10px] font-bold text-ink shadow-glow">
-              3
-            </span>
-          </div>
-          <div>
-            <legend className="font-display text-xl font-bold text-mist">
-              {labels.certificateTitle}
-            </legend>
-            <p className="mt-0.5 text-xs text-moss">Preuve légale de destruction des données — gratuit.</p>
-          </div>
-        </div>
-        <p className="text-sm leading-relaxed text-mist/90">{labels.certificateQuestion} *</p>
-        <div className="mt-4 flex gap-3">
-          {(["yes", "no"] as const).map((opt) => (
-            <label
-              key={opt}
-              className="group glass-light flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-6 py-3.5 text-sm font-semibold text-mist/90 transition-all duration-200 hover:border-emerald/40 has-[:checked]:border-emerald/70 has-[:checked]:bg-emerald-soft has-[:checked]:text-emerald has-[:checked]:shadow-glow"
-            >
-              <input
-                type="radio"
-                value={opt}
-                {...register("certificate")}
-                className="h-4 w-4 accent-emerald"
-              />
-              {opt === "yes" ? labels.yes : labels.no}
-            </label>
-          ))}
-        </div>
-        {errors.certificate && (
-          <p className={errCls}>
-            <AlertCircle className="h-3 w-3" aria-hidden="true" />
-            {errors.certificate.message}
-          </p>
-        )}
-      </fieldset>
-      </div>
 
       {/* ─── 02 · Quantités ──────────────────────────────── */}
-      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
+      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8 lg:h-full">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
           <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft">
             <Package className="h-5 w-5 text-emerald" aria-hidden="true" />
@@ -399,7 +357,7 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
             <p className="mt-0.5 text-xs text-moss">{labels.minItemsNote}</p>
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {QUANTITY_KEYS.map((key) => (
             <Controller
               key={key}
@@ -418,7 +376,7 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
             />
           ))}
         </div>
-        <div className="mt-7 rounded-2xl border border-dashed border-line/80 bg-surface/30 p-5">
+        <div className="mt-4 rounded-2xl border border-dashed border-line/80 bg-surface/30 p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <span className="font-display text-sm font-semibold text-mist">
               {labels.fields.otherEquipment}
@@ -501,6 +459,47 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         )}
       </fieldset>
       </div>
+
+      {/* ─── 03 · Certificat ─────────────────────────────── */}
+      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft">
+            <Shield className="h-5 w-5 text-emerald" aria-hidden="true" />
+            <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-accent font-display text-[10px] font-bold text-ink shadow-glow">
+              3
+            </span>
+          </div>
+          <div>
+            <legend className="font-display text-xl font-bold text-mist">
+              {labels.certificateTitle}
+            </legend>
+            <p className="mt-0.5 text-xs text-moss">Preuve légale de destruction des données — gratuit.</p>
+          </div>
+        </div>
+        <p className="text-sm leading-relaxed text-mist/90">{labels.certificateQuestion} *</p>
+        <div className="mt-4 flex gap-3">
+          {(["yes", "no"] as const).map((opt) => (
+            <label
+              key={opt}
+              className="group glass-light flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-line px-6 py-3.5 text-sm font-semibold text-mist/90 transition-all duration-200 hover:border-emerald/40 has-[:checked]:border-emerald/70 has-[:checked]:bg-emerald-soft has-[:checked]:text-emerald has-[:checked]:shadow-glow"
+            >
+              <input
+                type="radio"
+                value={opt}
+                {...register("certificate")}
+                className="h-4 w-4 accent-emerald"
+              />
+              {opt === "yes" ? labels.yes : labels.no}
+            </label>
+          ))}
+        </div>
+        {errors.certificate && (
+          <p className={errCls}>
+            <AlertCircle className="h-3 w-3" aria-hidden="true" />
+            {errors.certificate.message}
+          </p>
+        )}
+      </fieldset>
 
 
       <p className="rounded-2xl bg-surface/40 px-5 py-4 text-sm leading-relaxed text-moss">
