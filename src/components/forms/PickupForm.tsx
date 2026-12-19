@@ -204,6 +204,8 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         {labels.requiredNote}
       </p>
 
+      {/* Coordonnées à gauche, quantités à droite (côte à côte sur grand écran) */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {/* ─── 01 · Identité ───────────────────────────────── */}
       <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
@@ -496,6 +498,7 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
           </p>
         )}
       </fieldset>
+      </div>
 
       {/* ─── 03 · Certificat ─────────────────────────────── */}
       <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">

@@ -78,17 +78,17 @@ export default async function PickupFormPage({ params }: Params) {
   return (
     <>
       {/* ─── Hero (centré) ────────────────────────────────────── */}
-      <header data-theme="green" className="relative overflow-hidden pb-12 pt-32 sm:pb-16 sm:pt-40">
-        <div className="mx-auto w-full max-w-3xl px-5 text-center sm:px-8">
+      <header data-theme="green" className="relative overflow-hidden pb-8 pt-28 sm:pb-10 sm:pt-32">
+        <div className="mx-auto w-full max-w-6xl px-5 text-center sm:px-8">
           <Reveal>
             <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald/30 bg-emerald-soft px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-emerald">
               <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald" />
               {t("eyebrow")}
             </span>
-            <h1 className="mx-auto font-display text-4xl font-bold leading-[1.05] text-mist sm:text-5xl lg:text-6xl">
+            <h1 className="mx-auto max-w-5xl font-display text-4xl font-bold leading-[1.05] text-mist sm:text-5xl lg:text-6xl">
               {t("title")}
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-moss sm:text-lg">
+            <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-moss sm:text-lg">
               Réponse en <span className="font-semibold text-emerald">24 h</span>, ramassage en{" "}
               <span className="font-semibold text-emerald">72 h max</span>.
             </p>
@@ -98,7 +98,7 @@ export default async function PickupFormPage({ params }: Params) {
 
       {/* ─── Formulaire centré ────────────────────────────────── */}
       <section className="relative pb-24">
-        <div className="mx-auto w-full max-w-3xl px-5 sm:px-8">
+        <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
           <PickupForm labels={labels} />
         </div>
       </section>
