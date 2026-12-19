@@ -55,7 +55,7 @@ const FL = []; let flA, flFin = false; // mesure de fluidité (4 premières seco
 function image(ms) { if (!hero.isConnected) return; // page quittée (navigation interne du site) : on arrête
   if (!flFin && dern > 0 && !DEJA) { if (flA !== undefined) FL.push(ms - flA); flA = ms; if (dern > 4) { flFin = true; const a = [...FL].sort((x, y) => x - y), q = p => a[Math.floor(a.length * p)].toFixed(1); hero.dataset.fluide = `${a.length} images, médiane ${q(.5)} ms, p95 ${q(.95)} ms, max ${a[a.length - 1].toFixed(0)} ms, >25 ms : ${a.filter(x => x > 25).length}`; } }
   t0 ??= ms; const t = (ms - t0) / 1000 - .1 + SAUT; dern = t; const W = hero.clientWidth, H = hero.clientHeight, e = R ? 1 : frein(t / ARR), q = 1 - e, v = R ? 0 : Math.pow(1 - cl(t / ARR), 2.4); tx += (mx - tx) * .06;
-  van.style.transform = q > .0005 ? `translateX(${q * 110}vw)` : `translateX(${tx * -6}px)`; const ray = RAY ||= van.offsetWidth * 52 / 1200 || 1; tours.forEach(r => r.style.transform = `rotate(${(q * 1.1 * innerWidth / ray * 57.2958).toFixed(2)}deg)`);
+  van.style.transform = q > .0005 ? `translateX(calc(${q * 110}vw + ${q * 60}%))` : `translateX(${tx * -6}px)`; // + 60 % de sa largeur : jamais visible avant de partir, même sur cellulaire const ray = RAY ||= van.offsetWidth * 52 / 1200 || 1; tours.forEach(r => r.style.transform = `rotate(${(q * 1.1 * innerWidth / ray * 57.2958).toFixed(2)}deg)`);
   const f = v * 26, fs = f.toFixed(1); if (fs !== FLOU) { FLOU = fs; $('flou').setAttribute('stdDeviation', `${fs} 0`); van.style.filter = f > .4 && !LEGER ? 'url(#vite)' : 'none'; }
   if (!R) {
     if (!pouss && t > STOP - .05) { pouss = true; poussiere(); }
@@ -133,7 +133,8 @@ function lancer() {
   // puis on surveille la fluidité : si l'appareil peine, elle est retirée sans que le camion soit touché
   const peut3d = !LEGER; LEGER = true; sans3d();
   sonder((bon, passable) => {
-    if (!passable) { hero.dataset.perf = 'statique'; return statique(); }
+    // appareil qui peine pendant le test : le camion arrive quand même (sans 3D) ; jamais de camion déjà stationné au chargement
+    if (!passable) { LEGER = true; go(); return; }
     go(); if (!peut3d || !hero.isConnected) return;
     charger3d().then(v => {
       if (!v || !hero.isConnected) return;
@@ -145,7 +146,16 @@ function lancer() {
     });
   });
 }
-if (R) { n = 10; maj(); $('porte').style.transform = 'none'; van.style.transform = 'none'; t0 = 0; image(9000); } else lancer();
+// Départ : on attend que la photo du camion soit prête et que la page ait fini de se charger (au plus 2,5 s),
+// sinon le camion roulerait pendant que le navigateur est occupé (saccades) ou arriverait sans image.
+function quandPret(go) {
+  let parti = false; const part = () => { if (parti || !hero.isConnected) return; parti = true; clearTimeout(lim); requestAnimationFrame(() => requestAnimationFrame(go)); };
+  const lim = setTimeout(part, 2500);
+  const img = $('im'), photo = img.complete && img.naturalWidth ? Promise.resolve() : (img.decode ? img.decode().catch(() => { }) : new Promise(ok => { img.onload = img.onerror = ok; }));
+  const page = document.readyState === 'complete' ? Promise.resolve() : new Promise(ok => addEventListener('load', ok, { once: true }));
+  Promise.all([photo, page]).then(() => ('requestIdleCallback' in window) ? requestIdleCallback(part, { timeout: 300 }) : setTimeout(part, 50));
+}
+if (R) { n = 10; maj(); $('porte').style.transform = 'none'; van.style.transform = 'none'; t0 = 0; image(9000); } else { $('cta').classList.add('montre'); $('tel').classList.add('montre'); quandPret(lancer); }
 // Mesure des clics : chaque clic important est envoyé dans window.dataLayer (format Google Tag Manager / Google Analytics 4).
 // Aucun outil n'est branché pour l'instant : sur le vrai site, il suffira d'ajouter GA4 (avec le consentement de la Loi 25).
 const suivre = (nom, d) => { const e = { event: nom, ...d, langue: document.documentElement.lang }; (window.dataLayer ||= []).push(e); if (typeof window.gtag === 'function') window.gtag('event', nom, d); if (PQ.has('stats')) console.info('[stats]', e); };

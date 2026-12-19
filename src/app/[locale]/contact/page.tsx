@@ -180,26 +180,22 @@ export default async function ContactPage({ params }: Params) {
           </div>
 
           {/* Formulaire */}
-          <Reveal delay={0.12} className="lg:col-span-7">
+          <Reveal delay={0.12} className="flex flex-col lg:col-span-7">
             <h2 className="mb-4 font-display text-2xl font-bold text-mist">{t("formTitle")}</h2>
             <ContactForm labels={labels} />
+            {/* Carte Google Maps : remplit l'espace sous le formulaire, alignée sur le bas de la colonne de gauche */}
+            <div className="glass mt-5 flex min-h-[300px] flex-1 overflow-hidden rounded-3xl p-2">
+              <iframe
+                title={t("mapTitle")}
+                src={mapSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full min-h-[284px] w-full flex-1 rounded-2xl border-0"
+              />
+            </div>
           </Reveal>
         </div>
 
-        {/* Carte Google Maps */}
-        <Reveal className="mt-10">
-          <div className="glass overflow-hidden rounded-3xl p-2">
-            <iframe
-              title={t("mapTitle")}
-              src={mapSrc}
-              width="100%"
-              height="420"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="w-full rounded-2xl border-0"
-            />
-          </div>
-        </Reveal>
       </Section>
     </>
   );
