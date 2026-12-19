@@ -8,7 +8,9 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
-  useSpring
+  useSpring,
+  useTransform,
+  type MotionValue
 } from "framer-motion";
 import { ArrowRight, CalendarCheck, Check, ClipboardList, Truck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -49,8 +51,6 @@ export function StepsTimeline({
   const reduce = useReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  // avancement dans l'étape active (0 → 1), arrondi pour ne pas redessiner à chaque pixel
-  const [sub, setSub] = useState(reduce ? 1 : 0);
   const { scrollYProgress } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.4 });
   const n = items.length;
@@ -60,13 +60,8 @@ export function StepsTimeline({
     const next = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
     setActive((a) => (a === next ? a : next));
   });
-  // les animations des aperçus suivent la molette (progression lissée)
-  useMotionValueEvent(progress, "change", (v) => {
-    if (reduce) return;
-    const step = Math.min(n - 1, Math.max(0, Math.floor(scrollYProgress.get() * n)));
-    const t = Math.round(Math.min(1, Math.max(0, v * n - step)) * 40) / 40;
-    setSub((x) => (x === t ? x : t));
-  });
+  // avancement dans la 1re étape (0 → 1), suivi par le formulaire sans redessiner React à chaque image
+  const fill = useTransform(progress, (v) => (reduce ? 1 : Math.min(1, Math.max(0, v * n))));
 
   const select = (i: number) => {
     setActive(i);
@@ -149,12 +144,12 @@ export function StepsTimeline({
 
             {/* Aperçu de l'étape active */}
             <div className="hidden lg:col-span-7 lg:block">
-              <StepPreview active={active} sub={sub} mock={mock} reduce={!!reduce} className="h-[min(52svh,440px)]" />
+              <StepPreview active={active} fill={fill} mock={mock} reduce={!!reduce} className="h-[min(52svh,440px)]" />
             </div>
           </div>
           <StepPreview
             active={active}
-            sub={sub}
+            fill={fill}
             mock={mock}
             reduce={!!reduce}
             className="mt-4 min-h-[140px] flex-[0_1_230px] tiny:min-h-[120px] sm:mt-5 sm:flex-[0_1_300px] lg:hidden"
@@ -168,13 +163,13 @@ export function StepsTimeline({
 /** Scène de l'étape active ; conteneur « stage » : son contenu rapetisse quand elle manque de hauteur. */
 function StepPreview({
   active,
-  sub,
+  fill,
   mock,
   reduce,
   className = ""
 }: {
   active: number;
-  sub: number;
+  fill: MotionValue<number>;
   mock: StepsMock;
   reduce: boolean;
   className?: string;
@@ -188,14 +183,14 @@ function StepPreview({
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={active}
-          initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: enter }}
-          exit={{ opacity: 0, y: -16, filter: "blur(6px)", transition: reduce ? { duration: 0 } : { duration: 0.3 } }}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0, transition: enter }}
+          exit={{ opacity: 0, y: -16, transition: reduce ? { duration: 0 } : { duration: 0.25 } }}
           className="flex h-full w-full items-center justify-center"
         >
-          {active === 0 && <FormFill mock={mock} t={reduce ? 1 : sub} />}
+          {active === 0 && <FormFill mock={mock} t={fill} />}
 
-          {active === 1 && <DateConfirm mock={mock} t={reduce ? 1 : sub} />}
+          {active === 1 && <DateConfirm mock={mock} />}
 
           {active === 2 && <VanArrival mock={mock} reduce={reduce} />}
         </motion.div>
@@ -211,36 +206,71 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 const ROW = 0.2; // part du défilement de l'étape entre deux lignes du formulaire
 
-/** Étape 1 : au fil du défilement, le formulaire se remplit ligne par ligne et le total monte. */
-function FormFill({ mock, t }: { mock: StepsMock; t: number }) {
-  const counts = EXAMPLE.map((to, i) => Math.round(to * easeOut(clamp01((t - 0.04 - i * ROW) / 0.18))));
-  const total = counts.reduce((a, b) => a + b, 0);
-  const done = t >= 0.04 + 2 * ROW + 0.22;
+/**
+ * Étape 1 : au fil du défilement, le formulaire se remplit ligne par ligne et le total monte.
+ * Tout passe par des valeurs animées (transform / opacity) et des mises à jour directes du texte :
+ * React ne redessine rien pendant le défilement, d'où la fluidité.
+ */
+function FormFill({ mock, t }: { mock: StepsMock; t: MotionValue<number> }) {
+  const countRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const totalRef = useRef<HTMLSpanElement>(null);
+  const [done, setDone] = useState(false);
+  const op0 = useTransform(t, [0, 0.08], [0, 1]);
+  const op1 = useTransform(t, [ROW, ROW + 0.08], [0, 1]);
+  const op2 = useTransform(t, [2 * ROW, 2 * ROW + 0.08], [0, 1]);
+  const y0 = useTransform(op0, [0, 1], [10, 0]);
+  const y1 = useTransform(op1, [0, 1], [10, 0]);
+  const y2 = useTransform(op2, [0, 1], [10, 0]);
+  const rows = [
+    { opacity: op0, y: y0 },
+    { opacity: op1, y: y1 },
+    { opacity: op2, y: y2 }
+  ];
+
+  useEffect(() => {
+    const paint = (v: number) => {
+      let total = 0;
+      EXAMPLE.forEach((to, i) => {
+        const c = Math.round(to * easeOut(clamp01((v - 0.04 - i * ROW) / 0.18)));
+        total += c;
+        const el = countRefs.current[i];
+        if (el && el.textContent !== String(c)) {
+          el.textContent = String(c);
+          el.dataset.on = c > 0 ? "1" : "0";
+        }
+      });
+      if (totalRef.current) totalRef.current.textContent = String(total);
+      const d = v >= 0.04 + 2 * ROW + 0.22;
+      setDone((x) => (x === d ? x : d));
+    };
+    paint(t.get());
+    return t.on("change", paint);
+  }, [t]);
+
   return (
     <div className={CARD}>
       <ul className="space-y-3">
-        {mock.rows.map((row, i) => {
-          const shown = clamp01((t - i * ROW) / 0.08);
-          return (
-            <li
-              key={row}
-              style={{ opacity: shown, transform: `translateY(${(1 - shown) * 10}px)` }}
-              className="flex items-center justify-between gap-4 border-b border-line pb-3 text-sm font-medium sm:text-base"
+        {mock.rows.map((row, i) => (
+          <motion.li
+            key={row}
+            style={rows[i]}
+            className="flex items-center justify-between gap-4 border-b border-line pb-3 text-sm font-medium sm:text-base"
+          >
+            {row}
+            <span
+              ref={(el) => {
+                countRefs.current[i] = el;
+              }}
+              data-on="0"
+              className="min-w-12 rounded-lg bg-sand px-3 py-1 text-center font-display font-bold tabular-nums transition-colors duration-300 data-[on=1]:bg-emerald/15"
             >
-              {row}
-              <span
-                className={`min-w-12 rounded-lg px-3 py-1 text-center font-display font-bold tabular-nums transition-colors duration-300 ${
-                  counts[i] > 0 ? "bg-emerald/15" : "bg-sand"
-                }`}
-              >
-                {counts[i]}
-              </span>
-            </li>
-          );
-        })}
+              0
+            </span>
+          </motion.li>
+        ))}
       </ul>
       <p className="mt-4 font-display text-2xl font-bold tabular-nums">
-        {total} <span className="text-sm font-medium text-moss">{mock.items}</span>
+        <span ref={totalRef}>0</span> <span className="text-sm font-medium text-moss">{mock.items}</span>
       </p>
       <motion.p
         initial={false}
@@ -255,49 +285,24 @@ function FormFill({ mock, t }: { mock: StepsMock; t: number }) {
   );
 }
 
-/** Jours visités par la sélection avant de se poser sur le 11 (index 10). */
-const PATH = [1, 2, 3, 9, 10];
-
-/** Étape 2 : au fil du défilement, la sélection se promène dans le calendrier, se pose sur le 11, puis la confirmation arrive. */
-function DateConfirm({ mock, t }: { mock: StepsMock; t: number }) {
-  const layoutId = useId(); // deux aperçus (ordinateur / cellulaire) : chacun sa sélection
-  const step = t < 0.05 ? 0 : Math.min(PATH.length, 1 + Math.floor(((t - 0.05) / 0.55) * PATH.length));
-  const day = step === 0 ? -1 : PATH[step - 1];
-  const landed = step === PATH.length;
+/** Étape 2 : le calendrier, la date du 11 choisie et la confirmation (sans animation au défilement). */
+function DateConfirm({ mock }: { mock: StepsMock }) {
   return (
-    <div className={`${CARD} relative`}>
+    <div className={CARD}>
       <p className="text-xs font-bold uppercase tracking-[0.14em] text-moss">{mock.date}</p>
       <div className="mt-4 grid grid-cols-7 gap-1.5" aria-hidden="true">
         {Array.from({ length: 21 }, (_, d) => (
           <span
             key={d}
-            className={`relative flex aspect-square items-center justify-center rounded-lg text-xs font-semibold sm:text-sm ${
-              d % 7 > 4 ? "text-ink/30" : "bg-sand text-ink/70"
+            className={`flex aspect-square items-center justify-center rounded-lg text-xs font-semibold sm:text-sm ${
+              d === 10 ? "bg-ink text-paper" : d % 7 > 4 ? "text-ink/30" : "bg-sand text-ink/70"
             }`}
           >
-            {d === day && (
-              <motion.span
-                layoutId={layoutId}
-                transition={{ type: "spring", stiffness: 520, damping: 34 }}
-                className="absolute inset-0 rounded-lg bg-ink"
-              />
-            )}
-            <motion.span
-              className={`relative ${d === day ? "text-paper" : ""}`}
-              animate={landed && d === day ? { scale: [1, 1.25, 1] } : { scale: 1 }}
-              transition={{ duration: 0.35, ease: EASE }}
-            >
-              {d + 1}
-            </motion.span>
+            {d + 1}
           </span>
         ))}
       </div>
-      <motion.div
-        initial={false}
-        animate={landed ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-        transition={{ duration: 0.45, ease: EASE }}
-        className="mt-4 flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-paper"
-      >
+      <div className="mt-4 flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-paper">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
           <Check className="h-4 w-4" aria-hidden="true" />
         </span>
@@ -305,7 +310,7 @@ function DateConfirm({ mock, t }: { mock: StepsMock; t: number }) {
           <span className="block text-sm font-semibold">{mock.confirmed}</span>
           <span className="text-xs text-paper/60">{mock.reply}</span>
         </span>
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -50,5 +50,20 @@ export function SmoothScroll() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // Lien vers la page où l'on est déjà (logo, « Accueil ») : remonter tout en haut
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.origin !== window.location.origin) return;
+      if (a.hash || a.pathname.replace(/\/$/, "") !== window.location.pathname.replace(/\/$/, "")) return;
+      if (window.__lenis) window.__lenis.scrollTo(0, { duration: 1 });
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    // phase de capture : le lien de Next annule l'événement avant qu'il arrive au document
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
   return null;
 }
