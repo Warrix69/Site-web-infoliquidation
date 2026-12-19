@@ -6,6 +6,8 @@ type MarqueeProps = {
   children: ReactNode;
   label?: string;
   className?: string;
+  /** Défile vers la droite au lieu de la gauche. */
+  reverse?: boolean;
 };
 
 const BASE_SPEED = 38; // px/s
@@ -15,7 +17,7 @@ const BASE_SPEED = 38; // px/s
  * Se met en pause au survol ; en mouvement réduit, il devient une rangée
  * qu'on fait défiler soi-même.
  */
-export function Marquee({ children, label, className }: MarqueeProps) {
+export function Marquee({ children, label, className, reverse = false }: MarqueeProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const halfRef = useRef<HTMLDivElement>(null);
@@ -32,7 +34,7 @@ export function Marquee({ children, label, className }: MarqueeProps) {
     }
 
     let x = 0;
-    const dir = -1;
+    const dir = reverse ? 1 : -1;
     let lastT = performance.now();
     let raf = 0;
     let visible = false;
@@ -75,7 +77,7 @@ export function Marquee({ children, label, className }: MarqueeProps) {
       root.removeEventListener("focusin", enter);
       root.removeEventListener("focusout", leave);
     };
-  }, []);
+  }, [reverse]);
 
   return (
     <div

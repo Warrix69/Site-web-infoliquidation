@@ -276,6 +276,7 @@
         "items": "items in total",
         "minimum": "10-item minimum reached",
         "reply": "Reply within 24 h",
+        "confirmed": "Pick-up date confirmed",
         "date": "Pick-up date",
         "free": "Free",
         "within": "Within 72 h max"
@@ -328,7 +329,7 @@
     },
     "zones": {
       "eyebrow": "Service areas",
-      "title": "Everywhere in Greater Montreal",
+      "title": "Everywhere in Greater Montreal and surrounding areas",
       "desc": "We cover Montreal, the North Shore and Laval. For more than 50 items, we also travel to the South Shore. Minimum of 10 items for a free pickup.",
       "regions": [
         "Greater Montreal",
@@ -337,6 +338,7 @@
         "Laval"
       ],
       "addressNote": "Our address: 514 Chemin de la Rivière Sud, Suite 102, Saint-Eustache",
+      "regionNotes": ["", "", "50+ items", ""],
       "marqueeLabel": "Cities served"
     },
     "adapted": {

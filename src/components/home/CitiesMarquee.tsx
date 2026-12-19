@@ -9,11 +9,11 @@ type CitiesMarqueeProps = {
   label: string;
 };
 
-/** Marquee infini des villes desservies (liens vers les pages villes). */
-export function CitiesMarquee({ locale, label }: CitiesMarqueeProps) {
+function Row({ locale, label, reverse }: CitiesMarqueeProps & { reverse?: boolean }) {
+  const list = reverse ? [...CITIES].reverse() : CITIES;
   return (
-    <Marquee label={label} className="py-2">
-      {CITIES.map((city) => (
+    <Marquee label={label} className="py-1.5" reverse={reverse}>
+      {list.map((city) => (
         <Link
           key={city.slug}
           href={{ pathname: "/[ville]", params: { ville: city.slug } }}
@@ -24,5 +24,17 @@ export function CitiesMarquee({ locale, label }: CitiesMarqueeProps) {
         </Link>
       ))}
     </Marquee>
+  );
+}
+
+/** Villes desservies sur deux rangées qui défilent en sens opposés (liens vers les pages villes). */
+export function CitiesMarquee({ locale, label }: CitiesMarqueeProps) {
+  return (
+    <div className="[mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
+      <Row locale={locale} label={label} />
+      <div aria-hidden="true">
+        <Row locale={locale} label={label} reverse />
+      </div>
+    </div>
   );
 }

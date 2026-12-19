@@ -9,6 +9,8 @@ import { BinSection, type BinLabels } from "@/components/home/BinSection";
 import { DataDestruction, type DestructionLabels } from "@/components/home/DataDestruction";
 import { FlowSection, type FlowLabels } from "@/components/home/FlowSection";
 import { CamionHero } from "@/components/home/camion/CamionHero";
+import { CITIES } from "@/lib/site";
+import { ZoneTiles } from "@/components/home/ZoneTiles";
 import { StepsTimeline, type StepItem, type StepsMock } from "@/components/home/StepsTimeline";
 import { Reveal } from "@/components/motion/Reveal";
 import { ServicesGrid } from "@/components/services/ServicesGrid";
@@ -42,6 +44,13 @@ export default async function HomePage({ params }: Params) {
   const steps = t.raw("steps.short") as StepItem[];
   const stepsMock = t.raw("steps.mock") as StepsMock;
   const regions = t.raw("zones.regions") as string[];
+  const regionNotes = t.raw("zones.regionNotes") as string[];
+  const lang = locale === "en" ? "en" : "fr";
+  const zoneTiles = ["montreal", "rive-nord", "rive-sud", "laval"].map((key, i) => ({
+    name: regions[i],
+    note: regionNotes[i] ?? "",
+    cities: key === "laval" ? [] : CITIES.filter((c) => c.region === key).map((c) => c[lang])
+  }));
 
   return (
     <>
@@ -67,7 +76,7 @@ export default async function HomePage({ params }: Params) {
       {/* Le bac bleu se remplit : minimum 10 items */}
       <BinSection labels={binLabels} cta={t("hero.ctaPrimary")} />
 
-      {/* Zones desservies : sans animation au défilement (les villes défilent déjà d'elles-mêmes) */}
+      {/* Zones desservies : 4 cases qui arrivent une à une, villes sur deux rangées */}
       <section className="relative overflow-hidden bg-sand py-16 sm:py-24">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
@@ -85,25 +94,7 @@ export default async function HomePage({ params }: Params) {
             </Link>
           </div>
           <div className="lg:col-span-7">
-            <ul className="grid grid-cols-2 gap-3 sm:gap-4">
-              {regions.map((region, i) => (
-                <li
-                  key={region}
-                  className={`flex h-28 flex-col justify-between rounded-2xl p-5 transition-transform duration-300 hover:-translate-y-1 sm:h-32 ${
-                    i === 0 ? "bg-ink text-paper" : "bg-paper text-ink"
-                  }`}
-                >
-                  <span
-                    className={`flex h-9 w-9 items-center justify-center rounded-full ${
-                      i === 0 ? "bg-lime text-ink" : "bg-sand text-emerald"
-                    }`}
-                  >
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="font-display text-lg font-bold leading-tight sm:text-xl">{region}</span>
-                </li>
-              ))}
-            </ul>
+            <ZoneTiles tiles={zoneTiles} />
           </div>
         </div>
         <div className="mt-12">

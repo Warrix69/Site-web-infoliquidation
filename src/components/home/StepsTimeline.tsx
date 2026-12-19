@@ -19,6 +19,7 @@ export type StepsMock = {
   items: string;
   minimum: string;
   reply: string;
+  confirmed: string;
   date: string;
   free: string;
   within: string;
@@ -27,7 +28,7 @@ export type StepsHeading = { eyebrow: string; title: string; subtitle: string };
 
 const ICONS = [ClipboardList, CalendarCheck, Truck];
 const EASE = [0.16, 1, 0.3, 1] as const;
-/** Exemple repris de la description d'origine : 45 ordinateurs, 30 écrans CRT, 6 imprimantes. */
+/** Exemple repris de la description d'origine : 45 ordinateurs, 30 disques durs, 6 imprimantes. */
 const EXAMPLE = [45, 30, 6];
 
 /**
@@ -180,51 +181,147 @@ function StepPreview({
           exit={{ opacity: 0, y: -16, filter: "blur(6px)", transition: reduce ? { duration: 0 } : { duration: 0.3 } }}
           className="flex h-full w-full items-center justify-center"
         >
-          {active === 0 && (
-            <div className="w-full max-w-sm scale-[0.78] rounded-2xl bg-paper p-5 shadow-[0_24px_50px_-28px_rgba(10,10,10,0.4)] stage-md:scale-[0.64] stage-sm:scale-[0.52] stage-xs:scale-[0.42] sm:scale-100 sm:p-6">
-              <ul className="space-y-3">
-                {mock.rows.map((row, i) => (
-                  <li key={row} className="flex items-center justify-between gap-4 border-b border-line pb-3 text-sm font-medium sm:text-base">
-                    {row}
-                    <span className="rounded-lg bg-sand px-3 py-1 font-display font-bold tabular-nums">{EXAMPLE[i]}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 font-display text-2xl font-bold tabular-nums">
-                {EXAMPLE.reduce((a, b) => a + b, 0)} <span className="text-sm font-medium text-moss">{mock.items}</span>
-              </p>
-              <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald/10 px-3 py-1.5 text-xs font-semibold text-emerald sm:text-sm">
-                <Check className="h-4 w-4" aria-hidden="true" />
-                {mock.minimum}
-              </p>
-            </div>
-          )}
+          {active === 0 && <FormFill mock={mock} reduce={reduce} />}
 
-          {active === 1 && (
-            <div className="w-full max-w-sm scale-[0.78] rounded-2xl bg-paper p-5 shadow-[0_24px_50px_-28px_rgba(10,10,10,0.4)] stage-md:scale-[0.64] stage-sm:scale-[0.52] stage-xs:scale-[0.42] sm:scale-100 sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-moss">{mock.date}</p>
-              <div className="mt-4 grid grid-cols-7 gap-1.5" aria-hidden="true">
-                {Array.from({ length: 21 }, (_, d) => (
-                  <span
-                    key={d}
-                    className={`flex aspect-square items-center justify-center rounded-lg text-xs font-semibold sm:text-sm ${
-                      d === 10 ? "bg-ink text-paper" : d % 7 > 4 ? "text-ink/30" : "bg-sand text-ink/70"
-                    }`}
-                  >
-                    {d + 1}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald/10 px-3 py-1.5 text-xs font-semibold text-emerald sm:text-sm">
-                <Check className="h-4 w-4" aria-hidden="true" />
-                {mock.reply}
-              </p>
-            </div>
-          )}
+          {active === 1 && <DateConfirm mock={mock} reduce={reduce} />}
 
           {active === 2 && <VanArrival mock={mock} reduce={reduce} />}
         </motion.div>
       </AnimatePresence>
+    </div>
+  );
+}
+
+const CARD =
+  "w-full max-w-sm scale-[0.78] rounded-2xl bg-paper p-5 shadow-[0_24px_50px_-28px_rgba(10,10,10,0.4)] stage-md:scale-[0.64] stage-sm:scale-[0.52] stage-xs:scale-[0.42] sm:scale-100 sm:p-6";
+
+/** Compte de 0 à `to` (easing out) à partir de `delay` secondes. */
+function useCount(to: number, delay: number, reduce: boolean, ms = 420) {
+  const [v, setV] = useState(reduce ? to : 0);
+  useEffect(() => {
+    if (reduce) return;
+    let raf = 0;
+    const timer = window.setTimeout(() => {
+      const t0 = performance.now();
+      const tick = (t: number) => {
+        const p = Math.min(1, (t - t0) / ms);
+        setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, delay * 1000);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [to, delay, reduce, ms]);
+  return v;
+}
+
+const ROW_GAP = 0.32; // secondes entre deux lignes du formulaire
+
+/** Étape 1 : le formulaire se remplit ligne par ligne, le total monte, puis le minimum est atteint. */
+function FormFill({ mock, reduce }: { mock: StepsMock; reduce: boolean }) {
+  const c0 = useCount(EXAMPLE[0], 0.15, reduce);
+  const c1 = useCount(EXAMPLE[1], 0.15 + ROW_GAP, reduce);
+  const c2 = useCount(EXAMPLE[2], 0.15 + ROW_GAP * 2, reduce);
+  const counts = [c0, c1, c2];
+  const total = c0 + c1 + c2;
+  return (
+    <div className={CARD}>
+      <ul className="space-y-3">
+        {mock.rows.map((row, i) => (
+          <motion.li
+            key={row}
+            initial={reduce ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: EASE, delay: i * ROW_GAP }}
+            className="flex items-center justify-between gap-4 border-b border-line pb-3 text-sm font-medium sm:text-base"
+          >
+            {row}
+            <span
+              className={`min-w-12 rounded-lg px-3 py-1 text-center font-display font-bold tabular-nums transition-colors duration-300 ${
+                counts[i] > 0 ? "bg-emerald/15" : "bg-sand"
+              }`}
+            >
+              {counts[i]}
+            </span>
+          </motion.li>
+        ))}
+      </ul>
+      <p className="mt-4 font-display text-2xl font-bold tabular-nums">
+        {total} <span className="text-sm font-medium text-moss">{mock.items}</span>
+      </p>
+      <motion.p
+        initial={reduce ? false : { opacity: 0, scale: 0.6 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: "spring", stiffness: 420, damping: 18, delay: reduce ? 0 : 0.15 + ROW_GAP * 2 + 0.5 }}
+        className="mt-3 inline-flex origin-left items-center gap-2 rounded-full bg-emerald/10 px-3 py-1.5 text-xs font-semibold text-emerald sm:text-sm"
+      >
+        <Check className="h-4 w-4" aria-hidden="true" />
+        {mock.minimum}
+      </motion.p>
+    </div>
+  );
+}
+
+/** Jours visités par la sélection avant de se poser sur le 11 (index 10). */
+const PATH = [1, 2, 3, 9, 10];
+const HOP = 0.2; // secondes par case
+
+/** Étape 2 : la sélection se promène dans le calendrier, se pose sur le 11, puis la confirmation arrive. */
+function DateConfirm({ mock, reduce }: { mock: StepsMock; reduce: boolean }) {
+  const layoutId = useId(); // deux aperçus (ordinateur / cellulaire) : chacun sa sélection
+  const [step, setStep] = useState(reduce ? PATH.length : 0);
+  useEffect(() => {
+    if (reduce) return;
+    const timers = PATH.map((_, i) => window.setTimeout(() => setStep(i + 1), 150 + i * HOP * 1000));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [reduce]);
+  const day = step === 0 ? -1 : PATH[step - 1];
+  const landed = step === PATH.length;
+  return (
+    <div className={`${CARD} relative`}>
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-moss">{mock.date}</p>
+      <div className="mt-4 grid grid-cols-7 gap-1.5" aria-hidden="true">
+        {Array.from({ length: 21 }, (_, d) => (
+          <span
+            key={d}
+            className={`relative flex aspect-square items-center justify-center rounded-lg text-xs font-semibold sm:text-sm ${
+              d % 7 > 4 ? "text-ink/30" : "bg-sand text-ink/70"
+            }`}
+          >
+            {d === day && (
+              <motion.span
+                layoutId={layoutId}
+                transition={{ type: "spring", stiffness: 520, damping: 34 }}
+                className="absolute inset-0 rounded-lg bg-ink"
+              />
+            )}
+            <motion.span
+              className={`relative ${d === day ? "text-paper" : ""}`}
+              animate={landed && d === day ? { scale: [1, 1.25, 1] } : { scale: 1 }}
+              transition={{ duration: 0.35, ease: EASE }}
+            >
+              {d + 1}
+            </motion.span>
+          </span>
+        ))}
+      </div>
+      <motion.div
+        initial={false}
+        animate={landed ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+        transition={{ duration: 0.45, ease: EASE, delay: landed && !reduce ? 0.2 : 0 }}
+        className="mt-4 flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-paper"
+      >
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
+          <Check className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <span className="leading-tight">
+          <span className="block text-sm font-semibold">{mock.confirmed}</span>
+          <span className="text-xs text-paper/60">{mock.reply}</span>
+        </span>
+      </motion.div>
     </div>
   );
 }

@@ -276,6 +276,7 @@
         "items": "items au total",
         "minimum": "Minimum de 10 items atteint",
         "reply": "Réponse en 24 h",
+        "confirmed": "Date du ramassage confirmée",
         "date": "Date du ramassage",
         "free": "Gratuit",
         "within": "En 72 h maximum"
@@ -328,7 +329,7 @@
     },
     "zones": {
       "eyebrow": "Zones desservies",
-      "title": "Partout dans le Grand Montréal",
+      "title": "Partout dans le Grand Montréal et ses environs",
       "desc": "Nous couvrons Montréal, la Rive-Nord et Laval. Pour plus de 50 items, nous nous déplaçons aussi sur la Rive-Sud. Minimum de 10 items pour un ramassage sans frais.",
       "regions": [
         "Grand Montréal",
@@ -337,6 +338,7 @@
         "Laval"
       ],
       "addressNote": "Notre adresse : 514 Chemin de la Rivière Sud, local 102, Saint-Eustache",
+      "regionNotes": ["", "", "Dès 50 items", ""],
       "marqueeLabel": "Villes desservies"
     },
     "adapted": {
