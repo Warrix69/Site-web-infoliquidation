@@ -2,6 +2,7 @@
 
 import Lenis from "lenis";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 declare global {
   interface Window {
@@ -14,6 +15,7 @@ declare global {
  * Le tactile garde le défilement natif ; désactivé en mouvement réduit.
  */
 export function SmoothScroll() {
+  const pathname = usePathname();
   useEffect(() => {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -39,6 +41,14 @@ export function SmoothScroll() {
       if (window.__lenis === lenis) delete window.__lenis;
     };
   }, []);
+
+  // Changement de page : Lenis gardait l'ancienne position (on arrivait en bas de la nouvelle page).
+  // On repart en haut, sauf si le lien vise une ancre (#section).
+  useEffect(() => {
+    if (window.location.hash) return;
+    window.__lenis?.scrollTo(0, { immediate: true, force: true });
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return null;
 }
