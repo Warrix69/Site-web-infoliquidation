@@ -862,6 +862,9 @@
     "errorTitle": "Une erreur est survenue",
     "errorText": "Impossible d'envoyer votre demande. Réessayez ou appelez-nous au (450) 473-4636.",
     "newRequest": "Envoyer une autre demande",
+    "next": "Suivant",
+    "back": "Retour",
+    "stepOf": "Étape {n} sur {total}",
     "errors": {
       "titleRequired": "Choisissez un titre",
       "firstNameRequired": "Le prénom est obligatoire",

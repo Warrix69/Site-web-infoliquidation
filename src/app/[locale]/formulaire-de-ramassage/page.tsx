@@ -60,6 +60,9 @@ export default async function PickupFormPage({ params }: Params) {
     errorTitle: t("errorTitle"),
     errorText: t("errorText"),
     newRequest: t("newRequest"),
+    next: t("next"),
+    back: t("back"),
+    stepOf: t("stepOf"),
     errors: {
       titleRequired: t("errors.titleRequired"),
       firstNameRequired: t("errors.firstNameRequired"),

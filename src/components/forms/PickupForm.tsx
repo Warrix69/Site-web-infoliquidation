@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertCircle, CheckCircle2, Info, Loader2, Minus, Package, Plus, RotateCcw, Send, Shield, Trash2, User } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Info, Loader2, Minus, Package, Plus, RotateCcw, Send, Shield, Trash2, User } from "lucide-react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useEffect, useRef, useState } from "react";
 import { Stepper } from "@/components/forms/Stepper";
@@ -56,6 +56,10 @@ export type PickupFormLabels = {
   /** Optionnel : titre et texte quand l'anti-spam bloque (« {minutes} » remplacé). */
   rateLimitedTitle?: string;
   rateLimitedText?: string;
+  /** Formulaire par étapes : boutons et compteur (« {n} » et « {total} » remplacés). */
+  next?: string;
+  back?: string;
+  stepOf?: string;
   newRequest: string;
   errors: PickupErrorMessages;
   /** Gabarit contenant « {count} » (remplacé côté client). */
@@ -74,6 +78,10 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
   const honeypotRef = useRef<HTMLInputElement | null>(null);
   const [minError, setMinError] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // Formulaire en 3 étapes : coordonnées → quantités → certificat
+  const [step, setStep] = useState(0);
+  const [dir, setDir] = useState(1);
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   // Quand on bascule en succès, ramener le haut du bloc à l'écran
   // (sinon on reste scrollé en bas du formulaire, et l'utilisateur ne voit pas le message).
@@ -93,6 +101,7 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
     watch,
     getValues,
     setValue,
+    trigger,
     formState: { errors, isSubmitting }
   } = useForm<PickupFormData>({
     resolver: zodResolver(makePickupSchema(labels.errors)),
@@ -147,6 +156,70 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
   const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-moss";
   const errCls = "mt-1.5 flex items-center gap-1 text-xs text-red-400";
   const minItems = MIN_ITEMS;
+  void minItems;
+
+  const IDENTITY_FIELDS = [
+    "title", "firstName", "lastName", "company", "email", "phone", "address", "city", "postalCode"
+  ] as const;
+  const stepTitles = [labels.identityTitle, labels.quantitiesTitle, labels.certificateTitle];
+  const nextLabel = labels.next ?? "Suivant";
+  const backLabel = labels.back ?? "Retour";
+  const stepOf = (labels.stepOf ?? "Étape {n} sur {total}")
+    .replace("{n}", String(step + 1))
+    .replace("{total}", "3");
+
+  function goTo(i: number) {
+    if (i === step) return;
+    setDir(i > step ? 1 : -1);
+    setStep(i);
+    // Si le haut du formulaire est sorti de l'écran, on y remonte doucement.
+    requestAnimationFrame(() => {
+      const el = formRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      if (top > 90) return;
+      const y = Math.max(0, top + window.scrollY - 110);
+      const lenis = (window as unknown as { __lenis?: { scrollTo: (y: number, o?: object) => void } }).__lenis;
+      if (lenis && !reduce) lenis.scrollTo(y, { duration: 0.7 });
+      else window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
+    });
+  }
+
+  async function next() {
+    if (step === 0) {
+      const ok = await trigger([...IDENTITY_FIELDS]);
+      if (!ok) return;
+    }
+    goTo(Math.min(2, step + 1));
+  }
+
+  const stepVariants = {
+    enter: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * 40 }),
+    center: { opacity: 1, x: 0, transition: { duration: reduce ? 0.15 : 0.38, ease: [0.22, 1, 0.36, 1] as const } },
+    exit: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * -40, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] as const } })
+  };
+  const stepMotion = { custom: dir, variants: stepVariants, initial: "enter", animate: "center", exit: "exit" } as const;
+
+  const backBtnCls =
+    "inline-flex items-center gap-2 rounded-full border border-line bg-surface/40 px-6 py-4 font-display text-sm font-semibold text-mist transition-colors hover:border-emerald/50 hover:bg-emerald-soft";
+  const nextBtnCls =
+    "group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-accent px-8 py-4 font-display text-base font-bold text-ink shadow-glow transition-all duration-300 hover:shadow-glow-lg hover:brightness-110 active:scale-[0.98]";
+
+  const backButton = (
+    <button type="button" onClick={() => goTo(step - 1)} className={backBtnCls}>
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      {backLabel}
+    </button>
+  );
+  const navRow = (
+    <div className="mt-6 flex items-center justify-between gap-3">
+      {step > 0 ? backButton : <span />}
+      <button type="button" onClick={next} className={nextBtnCls}>
+        {nextLabel}
+        <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
 
   if (status === "success") {
     return (
@@ -180,6 +253,8 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
           type="button"
           onClick={() => {
             reset();
+            setStep(0);
+            setDir(1);
             setStatus("idle");
           }}
           className="relative mt-8 inline-flex items-center gap-2 rounded-full border border-line bg-surface/40 px-6 py-3 font-display text-sm font-semibold text-mist transition-colors hover:border-emerald/50 hover:bg-emerald-soft"
@@ -192,7 +267,22 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form
+      ref={formRef}
+      onSubmit={(e) => {
+        // Touche Entrée avant la dernière étape : on passe à l'étape suivante.
+        if (step < 2) {
+          e.preventDefault();
+          void next();
+          return;
+        }
+        void handleSubmit(onSubmit, (errs) => {
+          if (IDENTITY_FIELDS.some((f) => f in errs)) goTo(0);
+        })(e);
+      }}
+      noValidate
+      className="mx-auto max-w-4xl space-y-6"
+    >
       <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
         <label htmlFor="pickup-ilr-hp">Ne pas remplir ce champ</label>
         <input id="pickup-ilr-hp" ref={honeypotRef} type="text" name="ilr_hp_field" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" defaultValue="" />
@@ -202,8 +292,50 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         {labels.requiredNote}
       </p>
 
-      {/* Coordonnées à gauche, quantités à droite (côte à côte sur grand écran) */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      {/* ─── Progression des étapes ──────────────────────── */}
+      <div>
+        <p className="mb-2.5 text-xs font-semibold text-moss" aria-live="polite">{stepOf}</p>
+        <ol className="grid grid-cols-3 gap-2 sm:gap-3">
+          {stepTitles.map((title, i) => {
+            const done = i < step;
+            const active = i === step;
+            return (
+              <li key={title}>
+                <button
+                  type="button"
+                  disabled={i > step}
+                  onClick={() => goTo(i)}
+                  aria-current={active ? "step" : undefined}
+                  className={`flex w-full items-center justify-center gap-2.5 rounded-2xl border px-3 py-3 sm:justify-start text-left transition-colors duration-300 sm:px-4 ${
+                    active
+                      ? "glass border-emerald/50"
+                      : done
+                        ? "glass-light border-transparent hover:border-emerald/40"
+                        : "glass-light border-transparent opacity-60"
+                  } disabled:cursor-default`}
+                >
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold transition-colors duration-300 ${
+                      active || done ? "bg-gradient-accent text-ink" : "bg-surface/70 text-moss"
+                    }`}
+                  >
+                    {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
+                  </span>
+                  <span
+                    className={`truncate text-xs font-semibold sm:text-sm hidden sm:block ${active ? "text-mist" : "text-moss"}`}
+                  >
+                    {title}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <AnimatePresence mode="wait" initial={false} custom={dir}>
+      {step === 0 && (
+      <motion.div key="step-0" {...stepMotion}>
       {/* ─── 01 · Identité ───────────────────────────────── */}
       <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
@@ -339,10 +471,14 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
           </div>
         </div>
       </fieldset>
+      {navRow}
+      </motion.div>
+      )}
 
-
+      {step === 1 && (
+      <motion.div key="step-1" {...stepMotion}>
       {/* ─── 02 · Quantités ──────────────────────────────── */}
-      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8 lg:h-full">
+      <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
           <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft">
             <Package className="h-5 w-5 text-emerald" aria-hidden="true" />
@@ -458,8 +594,12 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
           </p>
         )}
       </fieldset>
-      </div>
+      {navRow}
+      </motion.div>
+      )}
 
+      {step === 2 && (
+      <motion.div key="step-2" {...stepMotion} className="space-y-6">
       {/* ─── 03 · Certificat ─────────────────────────────── */}
       <fieldset className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-4 border-b border-line/60 pb-5">
@@ -538,10 +678,12 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         )}
       </AnimatePresence>
 
+      <div className="flex items-center gap-3">
+      {backButton}
       <button
         type="submit"
         disabled={isSubmitting}
-        className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-accent px-8 py-5 font-display text-base font-bold text-ink shadow-glow transition-all duration-300 hover:shadow-glow-lg hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
+        className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-accent px-8 py-5 font-display text-base font-bold text-ink shadow-glow transition-all duration-300 hover:shadow-glow-lg hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
       >
         <span
           aria-hidden="true"
@@ -559,6 +701,10 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
           </>
         )}
       </button>
+      </div>
+      </motion.div>
+      )}
+      </AnimatePresence>
 
     </form>
   );

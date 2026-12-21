@@ -862,6 +862,9 @@
     "errorTitle": "An error occurred",
     "errorText": "Your request could not be sent. Try again or call us at (450) 473-4636.",
     "newRequest": "Send another request",
+    "next": "Next",
+    "back": "Back",
+    "stepOf": "Step {n} of {total}",
     "errors": {
       "titleRequired": "Choose a title",
       "firstNameRequired": "First name is required",
