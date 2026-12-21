@@ -2,6 +2,7 @@ import { MOTS } from './langue.js';
 import { grand, suite, pret } from './arc.js';
 // Mise en page de la maquette du camion : titre courbé en haut, camion centré, sous-titre droit et bouton en bas, vignettes de chaque côté
 const Q = new URLSearchParams(location.search), DEF = Q.has('v') ? {} : { v: '3', ans: 'haut', fond: 'final', c: 'fonce', titre: 'droit' }, P = { get: k => Q.get(k) ?? DEF[k] ?? null }, hero = document.querySelector('.hero'), droit = P.get('titre') === 'droit';
+hero.dataset.lance = '1'; // repère posé tout de suite : le site ne relance pas le script une deuxième fois
 hero.dataset.v = P.get('v') || 'a'; hero.dataset.c = P.get('c') || 'vert'; if (P.get('taille')) hero.dataset.t = P.get('taille'); if (P.get('fixe')) hero.dataset.fixe = '1'; if (P.get('flash')) hero.dataset.flash = P.get('flash');
 const petit = P.get('camion') === 'petit', haut = P.get('bande') === 'haut', ansHaut = P.get('ans') === 'haut'; hero.dataset.f = P.get('fond') || 'vert'; hero.dataset.bas = Q.get('bas') || 'chiffres'; if (ansHaut) hero.dataset.ah = '1';
 // chiffres en bandes 0-9 qui roulent, comme le compteur du site

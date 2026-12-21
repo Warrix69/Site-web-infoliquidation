@@ -7,7 +7,7 @@ import { HERO_SCRIPT } from "./hero-html";
 export function CamionRelance() {
   useEffect(() => {
     const hero = document.querySelector<HTMLElement>("section.hero");
-    if (!hero || hero.dataset.perf) return; // déjà lancé au chargement de la page
+    if (!hero || hero.dataset.lance || hero.dataset.perf) return; // déjà lancé au chargement de la page
     const s = document.createElement("script");
     s.src = HERO_SCRIPT;
     document.body.append(s);

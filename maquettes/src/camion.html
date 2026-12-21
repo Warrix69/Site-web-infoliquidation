@@ -23,10 +23,10 @@
 .hero:not([data-place]) .pied,.hero:not([data-place]) #bas{visibility:hidden} /* pas de saut de mise en page (CLS) avant le placement */
 .pied{position:absolute;z-index:6;left:0;right:0;top:var(--pt,700px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:0 18px}
 .slogan{font-size:clamp(15px,1.2vw,18px);font-weight:500;opacity:0;transform:translateY(16px)}
-.cta.grand{min-height:62px;font-size:18px;padding:0 8px 0 30px;gap:18px;position:relative;opacity:0;transform:translateY(20px)}
-.cta.grand:after{width:46px;height:46px;font-size:20px}
-.cta.grand:before{content:"";position:absolute;inset:-6px;border-radius:99px;border:2px solid rgba(255,255,255,.7);opacity:0;pointer-events:none}
-.cta.grand.appel:before{animation:onde 2.4s cubic-bezier(.32,.72,0,1) infinite}@keyframes onde{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.12,1.45)}}
+.cta.grand{min-height:52px;font-size:16px;padding:0 6px 0 24px;gap:14px;position:relative;opacity:0;transform:translateY(20px)}
+.cta.grand:after{width:40px;height:40px;font-size:18px}
+.cta.grand:before{content:"";position:absolute;inset:-4px;border-radius:99px;border:2px solid rgba(255,255,255,.7);opacity:0;pointer-events:none}
+.cta.grand.appel:before{animation:onde 2.4s cubic-bezier(.32,.72,0,1) infinite}@keyframes onde{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.04,1.18)}}
 .cta.grand:hover:after{transform:translate(3px,-1px) scale(1.06)}
 .montre{animation:monte .9s cubic-bezier(.32,.72,0,1) forwards}@keyframes monte{to{opacity:1;transform:none}}
 .note{font-size:14px}.note.montre{animation-name:monte2}@keyframes monte2{to{opacity:.85;transform:none}}
@@ -158,10 +158,10 @@ position:absolute;display:inline-flex;align-items:center;gap:calc(20px*var(--k))
 .hero[data-charge=pieces] .vide .lampe{display:none}
 /* survol du bouton : le vert remplit la pilule depuis la flèche, la flèche fait une boucle, le bouton se soulève (translate/scale séparés de l'animation d'entrée) */
 .hero[data-f=final] .cta.grand{background:#0a0a0a linear-gradient(#00f060,#00f060) no-repeat right center/0% 100%;transition:background-size .55s cubic-bezier(.32,.72,0,1),color .3s ease,box-shadow .45s cubic-bezier(.32,.72,0,1),translate .45s cubic-bezier(.32,.72,0,1),scale .2s cubic-bezier(.32,.72,0,1)}
-.hero[data-f=final] .cta.grand:after{content:"";background:#00f060 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") no-repeat 50% 50%/20px;transition:background-color .35s ease,scale .45s cubic-bezier(.32,.72,0,1)}
+.hero[data-f=final] .cta.grand:after{content:"";background:#00f060 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") no-repeat 50% 50%/18px;transition:background-color .35s ease,scale .45s cubic-bezier(.32,.72,0,1)}
 @media(hover:hover){
-.hero[data-f=final] .cta.grand:hover{background-size:100% 100%;color:#0a0a0a;translate:0 -3px;box-shadow:0 26px 50px -18px rgba(0,90,30,.65)}
-.hero[data-f=final] .cta.grand:hover:after{transform:none;scale:1.08;background-color:#0a0a0a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300f060' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");animation:boucle .6s cubic-bezier(.32,.72,0,1)}
+.hero[data-f=final] .cta.grand:hover{background-size:100% 100%;color:#0a0a0a;translate:0 -2px;box-shadow:0 26px 50px -18px rgba(0,90,30,.65)}
+.hero[data-f=final] .cta.grand:hover:after{transform:none;scale:1.04;background-color:#0a0a0a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300f060' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");animation:boucle .6s cubic-bezier(.32,.72,0,1)}
 .hero[data-f=final] .cta.grand:hover:before{animation:none;opacity:0}}
 .hero[data-f=final] .cta.grand:active{scale:.97;transition-duration:.08s}
 @keyframes boucle{0%{background-position:50% 50%}40%{background-position:200% 50%}40.01%{background-position:-100% 50%}100%{background-position:50% 50%}}
@@ -175,7 +175,7 @@ position:absolute;display:inline-flex;align-items:center;gap:calc(20px*var(--k))
 .tel.montre~.sep,.tel.montre~.avis{opacity:1}
 @media(max-width:900px){.hero[data-f=final] .lien{order:4;flex-direction:column;gap:8px}.lien .sep{display:none}.avis{order:-1;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.lien .sep,.avis{opacity:1;transition:none}}
-@media(max-width:900px){.hero[data-f=final] .cta.grand{width:auto;max-width:none;min-height:50px;font-size:15px;padding:0 6px 0 20px;gap:12px;justify-content:center;align-self:center}.hero[data-f=final] .cta.grand:after{width:38px;height:38px;background-size:17px}.hero[data-f=final] .cta.grand:before{inset:-5px}}
+@media(max-width:900px){.hero[data-f=final] .cta.grand{width:auto;max-width:none;min-height:46px;font-size:14.5px;padding:0 6px 0 20px;gap:12px;justify-content:center;align-self:center}.hero[data-f=final] .cta.grand:after{width:34px;height:34px;background-size:16px}.hero[data-f=final] .cta.grand:before{inset:-4px}}
 @media(max-width:370px){.hero[data-f=final] .cta.grand{font-size:14px;padding-left:16px;gap:10px}}
 /* sous-titre : apparaît simplement de gauche à droite (lettre par lettre, sans rotation ni montée) */
 .hero[data-f=final] h1 .suite i{transform:translateX(-.28em);animation-duration:.55s;animation-timing-function:cubic-bezier(.22,1,.36,1)} /* sur cellulaire, le sous-titre descend d'en haut : il ne passe plus dans le bouton */

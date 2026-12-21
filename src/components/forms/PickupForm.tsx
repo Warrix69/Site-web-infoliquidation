@@ -281,14 +281,14 @@ export function PickupForm({ labels }: { labels: PickupFormLabels }) {
         })(e);
       }}
       noValidate
-      className="mx-auto max-w-4xl space-y-6"
+      className="mx-auto max-w-4xl space-y-4"
     >
       <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
         <label htmlFor="pickup-ilr-hp">Ne pas remplir ce champ</label>
         <input id="pickup-ilr-hp" ref={honeypotRef} type="text" name="ilr_hp_field" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" defaultValue="" />
       </div>
-      <p className="glass-light flex items-start gap-2.5 rounded-2xl p-4 text-sm text-moss">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
+      <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-moss">
+        <Info className="mt-px h-3.5 w-3.5 shrink-0 text-emerald" aria-hidden="true" />
         {labels.requiredNote}
       </p>
 

@@ -81,17 +81,17 @@ export default async function PickupFormPage({ params }: Params) {
   return (
     <>
       {/* ─── Hero (centré) ────────────────────────────────────── */}
-      <header data-theme="green" className="relative overflow-hidden pb-8 pt-28 sm:pb-10 sm:pt-32">
+      <header data-theme="green" className="relative overflow-hidden pb-5 pt-28 sm:pb-6">
         <div className="mx-auto w-full max-w-6xl px-5 text-center sm:px-8">
           <Reveal>
-            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald/30 bg-emerald-soft px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-emerald">
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald/30 bg-emerald-soft px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-emerald">
               <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald" />
               {t("eyebrow")}
             </span>
-            <h1 className="mx-auto max-w-5xl font-display text-4xl font-bold leading-[1.05] text-mist sm:text-5xl lg:text-6xl">
+            <h1 className="mx-auto max-w-5xl font-display text-3xl font-bold leading-[1.05] text-mist sm:text-4xl lg:text-5xl">
               {t("title")}
             </h1>
-            <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-moss sm:text-lg">
+            <p className="mx-auto mt-2 max-w-3xl text-sm leading-relaxed text-moss sm:text-base">
               Réponse en <span className="font-semibold text-emerald">24 h</span>, ramassage en{" "}
               <span className="font-semibold text-emerald">72 h max</span>.
             </p>
