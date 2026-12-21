@@ -46,10 +46,18 @@ export function Header({ locale, labels }: HeaderProps) {
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    // Repère invisible à 24 px du haut : on sait si la page a défilé sans lire la position
+    // à chaque mouvement (lecture qui force le navigateur à recalculer la page, coûteux sur un ordinateur lent).
+    const mark = document.createElement("div");
+    mark.setAttribute("aria-hidden", "true");
+    mark.style.cssText = "position:absolute;top:24px;left:0;width:1px;height:1px;pointer-events:none;visibility:hidden";
+    document.body.prepend(mark);
+    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(mark);
+    return () => {
+      io.disconnect();
+      mark.remove();
+    };
   }, []);
 
   // Ferme les menus à chaque navigation
@@ -120,8 +128,8 @@ export function Header({ locale, labels }: HeaderProps) {
       <header
         className={`transition-all duration-300 ${
           scrolled
-            ? "border-b border-line bg-paper/95 shadow-[0_8px_24px_-16px_rgba(10,10,10,0.35)] backdrop-blur"
-            : "border-b border-line bg-paper/95 backdrop-blur"
+            ? "border-b border-line bg-paper shadow-[0_8px_24px_-16px_rgba(10,10,10,0.35)]"
+            : "border-b border-line bg-paper"
         }`}
       >
         <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">

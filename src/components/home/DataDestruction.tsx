@@ -49,6 +49,13 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
     let base: Uint8ClampedArray | null = null;
     let frameData: ImageData | null = null;
     let raf = 0;
+    // Préparation des fragments (lecture de l'image pixel par pixel) faite quand le navigateur est libre,
+    // et non pendant qu'on défile la section d'avant (sinon : saccade sur les ordinateurs lents).
+    const idle = (fn: () => void) => {
+      const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+      if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 3000 });
+      else setTimeout(fn, 60);
+    };
     let visible = true;
     let De = 0;
     let shown = false;
@@ -57,7 +64,7 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
     let near = false;
     const build = () => {
       if (!near || !img.complete || !img.naturalWidth) return;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(1.5, window.devicePixelRatio || 1); // 1,5 au plus : deux fois moins de pixels à recalculer qu'à 2
       const W = box.clientWidth;
       const H = box.clientHeight;
       if (!W || !H) return;
@@ -169,7 +176,7 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
       if (!raf && visible) raf = requestAnimationFrame(frame);
     };
 
-    img.onload = build;
+    img.onload = () => idle(build);
     if (img.complete) build();
     const ro = new ResizeObserver(build);
     ro.observe(box);
@@ -183,11 +190,11 @@ export function DataDestruction({ labels }: { labels: DestructionLabels }) {
         if (e.isIntersecting && !near) {
           near = true;
           if (!img.src) img.src = SRC; // l'image n'est téléchargée qu'à l'approche (onload → build)
-          build();
+          idle(build);
           nearIo.disconnect();
         }
       },
-      { rootMargin: "100% 0px" }
+      { rootMargin: "200% 0px" }
     );
     nearIo.observe(track);
     window.addEventListener("scroll", kick, { passive: true });

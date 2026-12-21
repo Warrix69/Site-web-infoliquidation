@@ -162,18 +162,16 @@ body {
 /* Composants utilitaires                                              */
 /* ------------------------------------------------------------------ */
 
+/* Sans flou d'arrière-plan : ces cartes sont posées sur des fonds unis, le flou ne se voyait pas
+   mais obligeait les ordinateurs lents à le recalculer à chaque image du défilement. */
 @utility glass {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background: rgba(255, 255, 255, 0.8);
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-card);
 }
 
 @utility glass-light {
   background: rgba(10, 10, 10, 0.04);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--color-line);
 }
 

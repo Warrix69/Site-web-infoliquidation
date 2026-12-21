@@ -33,8 +33,13 @@ let RAY = 0, FLOU = '', NA = -1, CI, ANS, dort = false;
 /* Boucle d'animation. Sans 3D, elle s'endort une fois tout posé et immobile (zéro travail en arrière-plan),
    et se réveille au mouvement de la souris ou au redimensionnement. */
 const FIN = 6;
-function boucle() { dort = false; requestAnimationFrame(function b(m) { image(m); if (!hero.isConnected) return; if (!mo && dern > FIN && !vols.length && Math.abs(mx - tx) < .002) { dort = true; return; } requestAnimationFrame(b); }); }
-function reveille() { if (dort && hero.isConnected) boucle(); }
+// version légère : pas d'ombre animée sur les appareils qui tombent (un filtre animé se redessine à chaque image)
+const sf = k => LEGER ? k.map(({ filter, ...r }) => r) : k;
+// Héros sorti de l'écran (on a défilé plus bas) : la boucle s'endort aussi, 3D comprise, pour laisser toute la place aux animations du reste de la page.
+let VU = true;
+function boucle() { dort = false; requestAnimationFrame(function b(m) { image(m); if (!hero.isConnected) return; if ((!VU || !mo) && dern > FIN && !vols.length && (!VU || Math.abs(mx - tx) < .002)) { dort = true; return; } requestAnimationFrame(b); }); }
+function reveille() { if (dort && VU && hero.isConnected) boucle(); }
+if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { VU = e.isIntersecting; reveille(); }).observe(hero);
 function poussiere() { for (const [x, k] of [[14.2, 0], [81.2, 1]]) for (let j = 0; j < 7; j++) { const d = document.createElement('i'); d.className = 'nuage'; d.style.left = x + '%'; van.append(d); const dx = 30 + j * 22 + k * 10, dy = -12 - (j % 3) * 14, sc = 1.4 + j * .35; d.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .75 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${sc})`, opacity: 0 }], { duration: 900 + j * 120, delay: j * 30, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => d.remove(); } }
 function porte() { const h = hero.getBoundingClientRect(), v = $('vide').getBoundingClientRect(); return [v.left - h.left + v.width / 2 - mo.W / 2, mo.H / 2 - (v.top - h.top + v.height * (.78 - Math.min(n + vols.length, 9) * .055)), v.width]; }
 function lance(k, t, i) {
@@ -47,7 +52,7 @@ function lance(k, t, i) {
 const PI = [...document.querySelectorAll('.piece')], P0 = 1.2 + .3, PPAS = .045; let posees = 0, arrivees = 0;
 function pose(el) { // l'appareil arrive de l'avant, plus gros (plus près de nous), recule dans le camion, se soulève un peu et se dépose à sa place
   const dx = (+el.dataset.cx - 50) * .12, ombre = 'drop-shadow(0 16px 14px rgba(0,0,0,.5)) brightness(1.12)';
-  el.animate([{ transform: `translate(${dx}%,22%) scale(1.16)`, opacity: 0, filter: ombre }, { opacity: 1, offset: .3 }, { transform: 'translate(0,-1.4%) scale(1.004)', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,.35)) brightness(1.04)', offset: .78 }, { transform: 'none', opacity: 1, filter: 'drop-shadow(0 0 0 rgba(0,0,0,0)) brightness(1)' }], { duration: 320, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'forwards' })
+  el.animate(sf([{ transform: `translate(${dx}%,22%) scale(1.16)`, opacity: 0, filter: ombre }, { opacity: 1, offset: .3 }, { transform: 'translate(0,-1.4%) scale(1.004)', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,.35)) brightness(1.04)', offset: .78 }, { transform: 'none', opacity: 1, filter: 'drop-shadow(0 0 0 rgba(0,0,0,0)) brightness(1)' }]), { duration: 320, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'forwards' })
     .onfinish = () => { if (arrivees % 3 === 0) secousse(.28); if (++arrivees === PI.length) { $('vide').classList.add('net'); n = 10; maj(); requestAnimationFrame(() => $('charge').style.visibility = 'hidden'); } };
 }
 const ARR = 1.1, STOP = .95, OUVRE = 1.2, frein = p => 1 - Math.pow(1 - cl(p), 3.4), D0 = OUVRE + .3, PAS = .09;
@@ -115,9 +120,10 @@ function lancer() {
   if (cx.saveData || /2g/.test(cx.effectiveType || '')) { hero.dataset.perf = 'statique'; return statique(); }
   // carte graphique absente (rendu logiciel) : la 3D gèlerait l'écran, on passe directement à la version légère
   // (test fait sur une petite toile jetable : la librairie 3D n'est pas encore chargée)
-  let logiciel = false, webgl = false; try { const g = document.createElement('canvas').getContext('webgl'); if (g) { webgl = true; const x = g.getExtension('WEBGL_debug_renderer_info'); logiciel = /swiftshader|llvmpipe|software|basic render/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''); g.getExtension('WEBGL_lose_context')?.loseContext(); } } catch (e) { }
+  let logiciel = false, webgl = false, integre = false; try { const g = document.createElement('canvas').getContext('webgl'); if (g) { webgl = true; const x = g.getExtension('WEBGL_debug_renderer_info'); const rg = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; logiciel = /swiftshader|llvmpipe|software|basic render/i.test(rg); integre = /intel|radeon\(tm\) graphics|radeon graphics|vega \d|mali|adreno/i.test(rg); g.getExtension('WEBGL_lose_context')?.loseContext(); } } catch (e) { }
   // cellulaire : jamais d'objets 3D (même rendu qu'avant), donc rien à télécharger
-  LEGER = !webgl || logiciel || hero.clientWidth <= 900 || (N.hardwareConcurrency || 8) <= 4 || (N.deviceMemory || 8) <= 4;
+  // carte graphique intégrée (portables Intel, AMD intégrée) : camion et animations sans objets 3D, toujours fluide
+  LEGER = !webgl || logiciel || integre || hero.clientWidth <= 900 || (N.hardwareConcurrency || 8) <= 4 || (N.deviceMemory || 8) <= 4;
   const go = () => { hero.dataset.perf = LEGER ? 'leger' : 'complet'; t0 = undefined; boucle(); };
   // mesure : on ignore les premières images (préparation), puis on chronomètre jusqu'à 20 images (au plus 0,6 s)
   const sonder = (fin) => { const dts = []; let av, d0, s0, rech = 0; requestAnimationFrame(function sonde(m) {
