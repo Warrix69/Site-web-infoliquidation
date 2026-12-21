@@ -26,7 +26,7 @@
 .cta.grand{min-height:52px;font-size:16px;padding:0 6px 0 24px;gap:14px;position:relative;opacity:0;transform:translateY(20px)}
 .cta.grand:after{width:40px;height:40px;font-size:18px}
 .cta.grand:before{content:"";position:absolute;inset:-4px;border-radius:99px;border:2px solid rgba(255,255,255,.7);opacity:0;pointer-events:none}
-.cta.grand.appel:before{animation:onde 2.4s cubic-bezier(.32,.72,0,1) infinite}@keyframes onde{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.04,1.18)}}
+.cta.grand:before{display:none}@keyframes onde{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.04,1.18)}}
 .cta.grand:hover:after{transform:translate(3px,-1px) scale(1.06)}
 .montre{animation:monte .9s cubic-bezier(.32,.72,0,1) forwards}@keyframes monte{to{opacity:1;transform:none}}
 .note{font-size:14px}.note.montre{animation-name:monte2}@keyframes monte2{to{opacity:.85;transform:none}}
@@ -118,7 +118,7 @@ position:absolute;display:inline-flex;align-items:center;gap:calc(20px*var(--k))
 .hero[data-f=final]{color:#0a0a0a;background:radial-gradient(34% 26% at 50% 27%,rgba(0,230,90,.16),transparent 70%),radial-gradient(60% 34% at 50% 60%,rgba(0,230,90,.14),transparent 70%),linear-gradient(180deg,#fff 0%,#fafcfa 46%,#eaf8ef 62%,#a8ecc0 78%,#2fcf6a 92%,#13b04f 100%)}
 .hero[data-f=final] h1{color:#0b4d24}.hero[data-f=final] h1 .geant i{background:linear-gradient(#0a0a0a 52%,#0d5c2b 100%);-webkit-background-clip:text;background-clip:text}
 .hero[data-f=final] .cta{background:#0a0a0a;color:#fff;box-shadow:0 18px 40px -16px rgba(0,50,18,.55)}.hero[data-f=final] .cta:after{background:#00f060;color:#0a0a0a}.hero[data-f=final] .cta.grand:before{border-color:rgba(10,10,10,.45)}.hero[data-f=final] .cta:hover{background:#111}
-.hero[data-f=final] .rangee{flex-direction:column;gap:16px}
+.hero[data-f=final] .rangee{flex-direction:column;gap:22px}
 .hero[data-f=final] .tel{display:block;font-size:15px;color:#0a3d1c;opacity:0;transform:translateY(14px)}.hero[data-f=final] .tel b{font-weight:700;border-bottom:1.5px solid rgba(10,61,28,.35);transition:border-color .25s}.hero[data-f=final] .tel:hover b{border-color:#0a3d1c}
 .hero[data-f=final] #fond{opacity:.22}.hero[data-f=final] .ombre{opacity:.3}
 .hero[data-f=final] .eclair{mix-blend-mode:normal;background:radial-gradient(closest-side,rgba(0,220,90,.45),rgba(0,220,90,.15) 50%,transparent)}
@@ -128,7 +128,7 @@ position:absolute;display:inline-flex;align-items:center;gap:calc(20px*var(--k))
 @media(max-width:900px){.hero[data-f=final] .vedette .fiche p{font-size:19px;max-width:150px}}
 .hero[data-f=final] .vedette .fiche:hover{--fond:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.4))}
 @media(max-width:900px){.hero[data-f=final] .vedette{margin-bottom:-22px}.hero[data-f=final] .tel{font-size:14px;order:4}}
-@media(min-width:901px) and (max-height:760px){.hero[data-f=final] .vedette .fiche{--k:.7}.hero[data-f=final] .rangee{gap:12px}}
+@media(min-width:901px) and (max-height:760px){.hero[data-f=final] .vedette .fiche{--k:.7}.hero[data-f=final] .rangee{gap:18px}}
 @media(prefers-reduced-motion:reduce){.hero[data-f=final] .tel{opacity:1;transform:none}}
 
 /* Version aérée (par défaut) : fond de l'exemple 5, titre vert, bandeau simple au bas (?bas=chiffres|etapes|zones|garanties) */
